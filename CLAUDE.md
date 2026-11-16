@@ -4,10 +4,20 @@
 
 ## 프로젝트 개요
 
-- **프로젝트**: Break-Budget-Book, Flutter로 만드는 가계부 앱
-- **목적**: 대학 수업 기말과제
-- **과제 요구사항(교수님)**: PRD를 버전별로 나눠서 확실하게 정리하고, 코드를 GitHub에 저장할 것
+- **프로젝트**: Break-Budget-Book, Flutter로 만드는 가계부 앱 (앱 이름은 미정)
+- **주제**: 과금·생활비 가치환산 가계부. 쓴 돈을 알바 시간, 배달 횟수, 취미 단위로 바꿔 보여준다.
+- **핵심가치**: 참으라고 하지 않고, 체감하게 만든다.
+- **목적**: 대학 앱프로그래밍 수업 기말 개인 과제. 10주차(2026-11-16)에 개발 시작, 15주차(2026-12-21)에 발표.
+- **과제 요구사항(교수님)**: PRD를 버전별로 나눠서 확실하게 정리하고, 코드를 GitHub에 저장할 것. Antigravity IDE에서 바이브코딩할 것.
 - **저장소**: `Hong132-0/Break-Budget-Book` (Private), 기본 브랜치 `main`
+- **Dart 패키지 이름**: `break_budget`
+- **요구사항 문서**: 가장 최신 PRD 파일(`docs/prd/`에서 버전 번호가 가장 큰 파일)을 먼저 읽는다.
+
+## 개발 환경
+
+- Windows, Flutter SDK는 `~/flutter`에 있음
+- Antigravity IDE 터미널에서 Claude Code 사용
+- Android 에뮬레이터로 먼저 실행하고, 나중에 실제 폰으로 실행
 
 ## 폴더 구조
 
@@ -15,13 +25,36 @@
 .
 ├── CLAUDE.md            # 이 파일 (작업 규칙)
 ├── README.md
-├── .gitignore           # Dart/Flutter용
+├── .gitignore           # Flutter용
+├── pubspec.yaml         # 앱 정보와 사용하는 패키지 목록
+├── lib/
+│   ├── main.dart        # 앱 시작점 (테마, 첫 화면만 둔다)
+│   ├── screens/         # 화면
+│   ├── models/          # 데이터 클래스
+│   ├── widgets/         # 여러 화면에서 같이 쓰는 위젯
+│   └── services/        # 데이터 저장/불러오기 (11주차부터 Firebase 연동)
+├── test/                # 테스트 코드
+├── android/             # Android 설정 (flutter create가 생성)
 └── docs/
     └── prd/
         ├── CHANGELOG.md # PRD 버전별 변경 요약 (최신순)
         ├── PRD_v0.1.md
         └── PRD_v0.2.md  # ... 이후 버전이 계속 추가됨
 ```
+
+## 색상
+
+- 아직 정하지 않음. 지금은 Flutter 기본 색(`Colors.deepPurple` 기반)을 임시로 쓴다.
+- 중간발표 목업의 색이 정해지면 여기에 적고 `lib/main.dart`의 테마를 바꾼다.
+
+## 코딩 규칙
+
+- `main.dart` 하나에 몰지 않고 `lib/screens`, `lib/models`, `lib/widgets`, `lib/services`로 나눈다.
+- 한 번에 화면 하나 또는 기능 하나씩만 작업한다. 크게 바꾸기 전에는 계획을 먼저 보여주고 확인을 받는다.
+- 코드를 고친 뒤에는 `flutter analyze`로 오류가 없는지 확인한다.
+- `flutter run`은 사용자가 다른 터미널에서 켜 두고 핫 리로드(`r`)로 확인한다. Claude는 실행하지 않는다.
+- Firebase는 11주차부터 붙인다. 그 전에는 데이터를 저장하지 않고 메모리에서만 동작하게 만든다.
+- Firebase 설정 파일(`google-services.json`, `firebase_options.dart` 등)이 생기면, 저장소에 올려도 되는지 먼저 설명하고 필요하면 `.gitignore`에 넣는다.
 
 ## PRD 버전 관리 규칙
 
@@ -62,8 +95,13 @@ git push origin v1.0                 # 태그는 따로 push해야 GitHub에 올
 | `feat:` | 새 기능 추가 | `feat: (추가한 기능) 구현` |
 | `fix:` | 버그 수정 | `fix: (고친 문제) 수정` |
 
+- 커밋 메시지는 한국어로 짧게 쓴다.
+- 기능 하나가 잘 동작할 때마다 커밋하자고 제안한다.
+
 ## Claude 작업 규칙
 
+- 답변과 코드 설명은 한국어로 짧게 한다.
+- 사용자는 Flutter 초보다. 발표 때 코드를 설명해야 하므로, 새 파일을 만들면 **그 파일의 역할을 한 줄로 알려준다.**
 - 사용자는 Git 초보다. Git 명령을 실행할 때는 **무엇을 하는 명령인지 한두 줄로 쉽게 설명**한다.
 - commit 전에 변경 내용을 먼저 보여주고 사용자 확인을 받는다.
 - **사용자 확인 없이 push하지 않는다.** (태그 push도 포함)
