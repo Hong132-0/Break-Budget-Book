@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
 
 import 'package:break_budget/screens/main_screen.dart';
 
@@ -19,6 +20,10 @@ class BreakBudgetApp extends StatelessWidget {
         // 임시 색. 중간발표 목업 색이 정해지면 seedColor만 바꾸면 된다.
         colorScheme: ColorScheme.fromSeed(seedColor: Colors.deepPurple),
       ),
+      // 앱 언어를 한국어로 고정 → 달력(날짜 고르기) 같은 기본 화면도 한국어로 나온다.
+      locale: const Locale('ko', 'KR'),
+      supportedLocales: const [Locale('ko', 'KR')],
+      localizationsDelegates: GlobalMaterialLocalizations.delegates,
       home: const MainScreen(),
     );
   }
