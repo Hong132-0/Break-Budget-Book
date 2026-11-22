@@ -8,6 +8,7 @@ import 'package:break_budget/services/expense_service.dart';
 void main() {
   test('amountText는 세 자리마다 쉼표를 찍는다', () {
     Expense make(int amount) => Expense(
+          id: 'test',
           amount: amount,
           category: ExpenseCategory.food,
           date: DateTime(2026, 11, 23),

@@ -13,8 +13,40 @@ class ExpenseService extends ChangeNotifier {
   /// 지출 한 건 추가
   void add(Expense expense) {
     _expenses.add(expense);
-    // 이 목록을 보고 있는 화면(나중에 홈·내역)에 "목록이 바뀌었어"라고 알린다.
+    // 이 목록을 보고 있는 화면(내역, 나중에 홈)에 "목록이 바뀌었어"라고 알린다.
     notifyListeners();
+  }
+
+  /// 같은 id를 가진 지출을 새 내용으로 바꾼다.
+  void update(Expense expense) {
+    final index = _expenses.indexWhere((e) => e.id == expense.id);
+    if (index == -1) return; // 못 찾으면 아무것도 안 함
+    _expenses[index] = expense;
+    notifyListeners();
+  }
+
+  /// id로 지출 한 건 삭제
+  void remove(String id) {
+    _expenses.removeWhere((e) => e.id == id);
+    notifyListeners();
+  }
+
+  /// [month]가 속한 달의 지출만 골라서 최근 날짜 순으로 준다.
+  /// [category]를 주면 그 카테고리만, 안 주면(null) 전체.
+  List<Expense> monthly(DateTime month, {ExpenseCategory? category}) {
+    final result = _expenses
+        .where((e) =>
+            e.date.year == month.year &&
+            e.date.month == month.month &&
+            (category == null || e.category == category))
+        .toList();
+
+    // 날짜가 최근인 것이 위로. 날짜가 같으면 나중에 입력한 것이 위로.
+    result.sort((a, b) {
+      final byDate = b.date.compareTo(a.date);
+      return byDate != 0 ? byDate : b.createdAt.compareTo(a.createdAt);
+    });
+    return result;
   }
 }
 
