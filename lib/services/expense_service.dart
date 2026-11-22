@@ -40,13 +40,20 @@ class ExpenseService extends ChangeNotifier {
             e.date.month == month.month &&
             (category == null || e.category == category))
         .toList();
-
-    // 날짜가 최근인 것이 위로. 날짜가 같으면 나중에 입력한 것이 위로.
-    result.sort((a, b) {
-      final byDate = b.date.compareTo(a.date);
-      return byDate != 0 ? byDate : b.createdAt.compareTo(a.createdAt);
-    });
+    result.sort(_newestFirst);
     return result;
+  }
+
+  /// 달에 상관없이 가장 최근 지출 [count]건 (홈 "최근 지출"용)
+  List<Expense> recent(int count) {
+    final result = [..._expenses]..sort(_newestFirst);
+    return result.take(count).toList();
+  }
+
+  /// 정렬 규칙: 날짜가 최근인 것이 위로. 날짜가 같으면 나중에 입력한 것이 위로.
+  static int _newestFirst(Expense a, Expense b) {
+    final byDate = b.date.compareTo(a.date);
+    return byDate != 0 ? byDate : b.createdAt.compareTo(a.createdAt);
   }
 }
 
