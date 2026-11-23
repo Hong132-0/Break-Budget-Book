@@ -1,9 +1,16 @@
+import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 
+import 'package:break_budget/firebase_options.dart';
 import 'package:break_budget/screens/main_screen.dart';
 
-void main() {
+// async: Firebase 준비가 끝날 때까지 기다렸다가(await) 앱을 띄운다.
+Future<void> main() async {
+  // Firebase처럼 안드로이드 기능을 쓰는 패키지를 runApp 전에 부르려면 먼저 필요한 줄
+  WidgetsFlutterBinding.ensureInitialized();
+  // firebase_options.dart(flutterfire가 만든 파일)의 정보로 break-budget 프로젝트에 연결
+  await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
   runApp(const BreakBudgetApp());
 }
 
