@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 
 import 'package:break_budget/firebase_options.dart';
-import 'package:break_budget/screens/main_screen.dart';
+import 'package:break_budget/screens/auth_gate.dart';
 
 // async: Firebase 준비가 끝날 때까지 기다렸다가(await) 앱을 띄운다.
 Future<void> main() async {
@@ -31,7 +31,8 @@ class BreakBudgetApp extends StatelessWidget {
       locale: const Locale('ko', 'KR'),
       supportedLocales: const [Locale('ko', 'KR')],
       localizationsDelegates: GlobalMaterialLocalizations.delegates,
-      home: const MainScreen(),
+      // 첫 화면: 로그인했으면 하단 탭 화면, 안 했으면 로그인 화면 (auth_gate.dart)
+      home: const AuthGate(),
     );
   }
 }
