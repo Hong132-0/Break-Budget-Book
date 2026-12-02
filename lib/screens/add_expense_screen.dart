@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import 'package:break_budget/models/conversion.dart';
 import 'package:break_budget/models/expense.dart';
 import 'package:break_budget/services/expense_service.dart';
+import 'package:break_budget/services/settings_service.dart';
 import 'package:break_budget/widgets/conversion_card.dart';
 
 /// 지출 입력 화면(F3). 금액·카테고리·날짜·메모를 받아 지출을 저장한다.
@@ -58,6 +60,21 @@ class _AddExpenseScreenState extends State<AddExpenseScreen> {
 
   /// 화면에 쓰는 실제 금액. 계산할 수 없으면 0 (이때 환산 카드는 숨겨진다).
   int get _amount => _exactAmount ?? 0;
+
+  /// 이번 지출까지 더하면 게임 과금 월 한도를 얼마나 넘는지 (F9). 안 넘거나 상관없으면 0.
+  /// 지출 날짜가 속한 달 기준이고, 수정 중이면 원래 지출은 빼고 계산한다 (두 번 더하지 않게).
+  int get _gameOverLimit {
+    final limit = settingsService.gameMonthlyLimit;
+    if (_category != ExpenseCategory.game || limit == null || _amount <= 0) {
+      return 0;
+    }
+    final spent = expenseService
+        .monthly(_date, category: ExpenseCategory.game)
+        .where((e) => e.id != widget.expense?.id)
+        .fold(0, (sum, e) => sum + e.amount);
+    final over = spent + _amount - limit;
+    return over > 0 ? over : 0;
+  }
 
   /// 저장할 수 있는 가장 큰 금액 (9자리)
   static const int _maxAmount = 999999999;
@@ -287,6 +304,21 @@ class _AddExpenseScreenState extends State<AddExpenseScreen> {
                     ),
                   ),
                 ),
+
+              // 2-1. 게임 과금 한도 경고 (F9). 저장은 막지 않고 보여주기만 한다.
+              // 한도·지출 목록이 다른 탭에서 바뀌어도 바로 다시 계산되게 둘 다 듣는다.
+              ListenableBuilder(
+                listenable: Listenable.merge([settingsService, expenseService]),
+                builder: (context, _) {
+                  final over = _gameOverLimit;
+                  // 안 넘으면 아무것도 안 보임
+                  if (over == 0) return const SizedBox.shrink();
+                  return Padding(
+                    padding: const EdgeInsets.only(top: 12),
+                    child: _LimitWarningCard(over: over),
+                  );
+                },
+              ),
               const SizedBox(height: 24),
 
               // 3. 날짜 (누르면 달력)
@@ -319,6 +351,54 @@ class _AddExpenseScreenState extends State<AddExpenseScreen> {
               ),
             ],
           ),
+        ),
+      ),
+    );
+  }
+}
+
+/// 게임 과금 한도 초과 경고 카드 (F9). 넘는 금액과 그 금액의 환산(알바 시간 + 생활 단위)을 보여준다.
+class _LimitWarningCard extends StatelessWidget {
+  const _LimitWarningCard({required this.over});
+
+  /// 한도를 넘는 금액 (원)
+  final int over;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    final textColor = colors.onErrorContainer;
+
+    return Card(
+      color: colors.errorContainer, // 빨간 계열 배경
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Icon(Icons.warning_amber_rounded, color: textColor),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    '이번 달 게임 과금 한도를 ${formatWon(over)} 넘어요',
+                    style: theme.textTheme.titleSmall?.copyWith(
+                      color: textColor,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 6),
+            Text(
+              '넘는 ${formatWon(over)}이면 '
+              '${conversionSummary(over, settingsService.hourlyWage, settingsService.lifeUnits)}',
+              style: theme.textTheme.bodyMedium?.copyWith(color: textColor),
+            ),
+          ],
         ),
       ),
     );

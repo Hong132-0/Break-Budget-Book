@@ -157,4 +157,24 @@ void main() {
     await tester.pumpAndSettle();
     expect(settingsService.gameCurrencies, isEmpty);
   });
+
+  testWidgets('게임 과금 한도: 처음엔 정하지 않음, 저장하면 월 한도, [한도 없애기]로 다시 없음 (F9)', (
+    tester,
+  ) async {
+    settingsService.gameMonthlyLimit = null;
+    await openSettings(tester);
+    expect(find.text('정하지 않음'), findsOneWidget);
+
+    await tapText(tester, '게임 과금 한도');
+    expect(find.text('한도 없애기'), findsNothing); // 아직 안 정했으면 "없애기" 버튼 없음
+    await fillDialog(tester, '한 달 한도', '50000');
+    await tapText(tester, '저장');
+    expect(settingsService.gameMonthlyLimit, 50000);
+    expect(find.text('월 50,000원'), findsOneWidget);
+
+    await tapText(tester, '게임 과금 한도');
+    await tapText(tester, '한도 없애기');
+    expect(settingsService.gameMonthlyLimit, isNull);
+    expect(find.text('정하지 않음'), findsOneWidget);
+  });
 }

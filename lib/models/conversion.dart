@@ -40,6 +40,18 @@ String unitText(int amount, ConversionUnit unit) {
   };
 }
 
+/// 금액을 알바 시간 + 생활 단위들로 바꾼 한 줄 (F9 초과분 환산).
+/// 게임 재화는 과금을 부추기지 않도록 넣지 않는다 → [lifeUnits]에는 생활 단위만 넘긴다.
+/// 예: 12,000원, 시급 10,320원, 배달 1번 15,000원 → "알바 약 1시간 10분 · 배달 0.8번"
+String conversionSummary(
+  int amount,
+  int hourlyWage,
+  List<ConversionUnit> lifeUnits,
+) => [
+  '알바 약 ${workTimeText(amount, hourlyWage)}',
+  for (final unit in lifeUnits) unitText(amount, unit),
+].join(' · ');
+
 /// 나눗셈 결과를 소수점 한 자리 글자로 바꾼다 (둘째 자리에서 반올림, 끝의 .0은 뗀다).
 /// 예: 50000 ÷ 15000 = 3.333… → "3.3", 50000 ÷ 10000 = 5 → "5", 큰 수는 "1,000"처럼 쉼표
 String oneDecimalText(int numerator, int denominator) {

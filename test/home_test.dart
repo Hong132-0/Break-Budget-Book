@@ -68,6 +68,8 @@ void main() {
     settingsService.gameMonthlyLimit = 20000;
     await tester.pump();
     expect(find.text('10,000원 넘었어요'), findsOneWidget);
+    // F9: 넘은 10,000원을 알바 시간으로 (10,000 ÷ 10,320 × 60 ≈ 58분)
+    expect(find.text('넘은 돈이면 알바 약 58분'), findsOneWidget);
   });
 
   testWidgets('최근 지출은 최신 3건까지만 보인다', (tester) async {

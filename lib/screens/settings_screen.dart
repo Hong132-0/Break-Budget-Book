@@ -87,6 +87,16 @@ class SettingsScreen extends StatelessWidget {
     }
   }
 
+  /// 게임 과금 한도 줄을 누르면: 수정 창 → 저장하면 한도를 바꾸고, [한도 없애기]면 없앤다 (F9).
+  Future<void> _editLimit(BuildContext context) async {
+    final result = await showDialog<_LimitResult>(
+      context: context,
+      builder: (_) => _LimitDialog(initial: settingsService.gameMonthlyLimit),
+    );
+    // result가 null = 취소 → 그대로. result.limit가 null = 한도 없애기.
+    if (result != null) settingsService.gameMonthlyLimit = result.limit;
+  }
+
   /// 휴지통을 누르면: 한 번 더 물어보고 삭제한다.
   Future<void> _deleteUnit(BuildContext context, ConversionUnit unit) async {
     final ok = await showDialog<bool>(
@@ -165,7 +175,7 @@ class SettingsScreen extends StatelessWidget {
               ),
               const Divider(),
 
-              // 3. 게임: 게임 재화(F8, 누르면 환율 수정) + 과금 한도(F9 자리)
+              // 3. 게임: 게임 재화(F8, 누르면 환율 수정) + 과금 한도(F9, 누르면 수정)
               const _SectionTitle('게임'),
               for (final game in settingsService.gameCurrencies)
                 ListTile(
@@ -187,7 +197,13 @@ class SettingsScreen extends StatelessWidget {
               ListTile(
                 leading: const Icon(Icons.sports_esports),
                 title: const Text('게임 과금 한도'),
-                subtitle: Text('준비 중', style: gray),
+                trailing: Text(
+                  settingsService.gameMonthlyLimit == null
+                      ? '정하지 않음'
+                      : '월 ${formatWon(settingsService.gameMonthlyLimit!)}',
+                  style: theme.textTheme.titleMedium,
+                ),
+                onTap: () => _editLimit(context),
               ),
               const Divider(),
 
@@ -480,6 +496,71 @@ class _GameCurrencyDialogState extends State<_GameCurrencyDialog> {
         ),
       ),
       actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: const Text('취소'),
+        ),
+        TextButton(onPressed: _save, child: const Text('저장')),
+      ],
+    );
+  }
+}
+
+/// 한도 창의 결과. limit가 null이면 "한도 없애기"를 누른 것.
+typedef _LimitResult = ({int? limit});
+
+/// 게임 과금 월 한도 수정 창 (F9). [initial]이 있으면(한도를 정해 둔 상태) [한도 없애기] 버튼도 보여준다.
+class _LimitDialog extends StatefulWidget {
+  const _LimitDialog({required this.initial});
+
+  /// 지금 한도. null이면 아직 안 정함.
+  final int? initial;
+
+  @override
+  State<_LimitDialog> createState() => _LimitDialogState();
+}
+
+class _LimitDialogState extends State<_LimitDialog> {
+  final _formKey = GlobalKey<FormState>();
+  late final _controller = TextEditingController(
+    text: widget.initial?.toString() ?? '',
+  );
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  void _save() {
+    if (!_formKey.currentState!.validate()) return;
+    final _LimitResult result = (limit: int.parse(_controller.text));
+    Navigator.of(context).pop(result);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: const Text('게임 과금 한도'),
+      content: Form(
+        key: _formKey,
+        child: AmountField(
+          controller: _controller,
+          label: '한 달 한도',
+          helperText: '이번 달 게임 과금이 이 금액을 넘으면 알려 줘요',
+          validator: (value) => validateWon(value, emptyMessage: '한도를 입력해 주세요'),
+        ),
+      ),
+      actions: [
+        // 한도를 정해 둔 상태에서만 "없애기"를 보여준다
+        if (widget.initial != null)
+          TextButton(
+            onPressed: () {
+              const _LimitResult result = (limit: null);
+              Navigator.of(context).pop(result);
+            },
+            child: const Text('한도 없애기'),
+          ),
         TextButton(
           onPressed: () => Navigator.of(context).pop(),
           child: const Text('취소'),

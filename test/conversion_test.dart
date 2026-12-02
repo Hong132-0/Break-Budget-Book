@@ -61,4 +61,12 @@ void main() {
     expect(unitText(12000, rp), '롤 RP 1,656개');
     expect(unitText(1000, rp), '롤 RP 138개');
   });
+
+  test('초과분 한 줄 요약: 알바 시간 + 생활 단위 (F9)', () {
+    expect(
+      conversionSummary(12000, 10320, [unitFor(Hobby.delivery)]),
+      '알바 약 1시간 10분 · 배달 0.8번',
+    );
+    expect(conversionSummary(12000, 10320, []), '알바 약 1시간 10분');
+  });
 }

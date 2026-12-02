@@ -107,8 +107,9 @@ class _MonthSummaryCard extends StatelessWidget {
             const SizedBox(height: 4),
             Text(
               formatWon(total),
-              style: theme.textTheme.headlineMedium
-                  ?.copyWith(fontWeight: FontWeight.bold),
+              style: theme.textTheme.headlineMedium?.copyWith(
+                fontWeight: FontWeight.bold,
+              ),
             ),
             const SizedBox(height: 12),
             Row(
@@ -117,16 +118,18 @@ class _MonthSummaryCard extends StatelessWidget {
                 const SizedBox(width: 6),
                 Text(
                   '알바 약 ${workTimeText(total, hourlyWage)}',
-                  style: theme.textTheme.titleMedium
-                      ?.copyWith(color: colors.primary),
+                  style: theme.textTheme.titleMedium?.copyWith(
+                    color: colors.primary,
+                  ),
                 ),
               ],
             ),
             const SizedBox(height: 4),
             Text(
               '시급 ${formatWon(hourlyWage)} 기준',
-              style: theme.textTheme.bodySmall
-                  ?.copyWith(color: colors.onSurfaceVariant),
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: colors.onSurfaceVariant,
+              ),
             ),
           ],
         ),
@@ -136,6 +139,7 @@ class _MonthSummaryCard extends StatelessWidget {
 }
 
 /// 카드 2: 게임 과금 한도. 한도를 안 정했으면 안내 문구, 정했으면 막대.
+/// 한도를 넘으면 빨간색으로 바뀌고, 넘은 돈을 알바 시간·생활 단위로 바꿔 보여준다 (F9).
 class _GameLimitCard extends StatelessWidget {
   const _GameLimitCard({required this.spent, required this.limit});
 
@@ -167,12 +171,16 @@ class _GameLimitCard extends StatelessWidget {
             const SizedBox(height: 12),
             if (limit == null) ...[
               // 한도를 아직 안 정한 경우
-              Text('이번 달 ${formatWon(spent)}', style: theme.textTheme.titleMedium),
+              Text(
+                '이번 달 ${formatWon(spent)}',
+                style: theme.textTheme.titleMedium,
+              ),
               const SizedBox(height: 4),
               Text(
                 '한도를 아직 정하지 않았어요',
-                style: theme.textTheme.bodySmall
-                    ?.copyWith(color: colors.onSurfaceVariant),
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: colors.onSurfaceVariant,
+                ),
               ),
             ] else ...[
               // 한도를 정한 경우: "30,000원 / 50,000원" + 막대 + 남은(넘은) 금액
@@ -197,6 +205,16 @@ class _GameLimitCard extends StatelessWidget {
                   color: spent > limit ? colors.error : null,
                 ),
               ),
+              // 넘었을 때만: 넘은 돈의 환산 (F9, 게임 재화는 빼고 생활 단위만)
+              if (spent > limit) ...[
+                const SizedBox(height: 4),
+                Text(
+                  '넘은 돈이면 ${conversionSummary(spent - limit, settingsService.hourlyWage, settingsService.lifeUnits)}',
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: colors.error,
+                  ),
+                ),
+              ],
             ],
           ],
         ),

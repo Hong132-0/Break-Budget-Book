@@ -182,4 +182,66 @@ void main() {
 
     expect(find.text('알바 약 1시간'), findsOneWidget); // 10,320원 = 시급 1시간
   });
+
+  group('게임 과금 한도 경고 (F9)', () {
+    // 이번 달에 이미 게임 과금 45,000원을 쓴 상태, 한도는 50,000원
+    final alreadySpent = Expense(
+      id: 'game-45000',
+      amount: 45000,
+      category: ExpenseCategory.game,
+      date: DateUtils.dateOnly(DateTime.now()),
+      createdAt: DateTime.now(),
+    );
+
+    setUp(() {
+      settingsService.gameMonthlyLimit = 50000;
+      expenseService.add(alreadySpent);
+    });
+    tearDown(() => expenseService.remove(alreadySpent.id));
+
+    testWidgets('게임 과금으로 한도를 넘으면 빨간 경고, 다른 카테고리면 사라진다', (tester) async {
+      await tester.pumpWidget(const MaterialApp(home: AddExpenseScreen()));
+
+      await tester.enterText(find.byType(TextFormField).first, '10000');
+      await tester.tap(find.text('게임 과금'));
+      await tester.pump();
+      // 45,000 + 10,000 - 50,000 = 5,000원 넘음 (5,000 ÷ 10,320 × 60 ≈ 29분)
+      expect(find.text('이번 달 게임 과금 한도를 5,000원 넘어요'), findsOneWidget);
+      expect(find.text('넘는 5,000원이면 알바 약 29분'), findsOneWidget);
+
+      await tester.tap(find.text('식비'));
+      await tester.pump();
+      expect(find.textContaining('한도를'), findsNothing);
+    });
+
+    testWidgets('한도 안이면 경고가 없고, 저장은 막지 않는다', (tester) async {
+      await tester.pumpWidget(const MaterialApp(home: AddExpenseScreen()));
+
+      await tester.enterText(find.byType(TextFormField).first, '5000');
+      await tester.tap(find.text('게임 과금'));
+      await tester.pump();
+      expect(find.textContaining('한도를'), findsNothing); // 45,000 + 5,000 = 딱 한도
+
+      // 넘어도 저장은 된다 (참으라고 하지 않는다)
+      await tester.enterText(find.byType(TextFormField).first, '9000');
+      await tester.pump();
+      expect(find.text('이번 달 게임 과금 한도를 4,000원 넘어요'), findsOneWidget);
+      final before = expenseService.expenses.length;
+      await tapSave(tester);
+      expect(expenseService.expenses.length, before + 1);
+      expenseService.remove(expenseService.expenses.last.id); // 다음 테스트를 위해 정리
+    });
+
+    testWidgets('수정할 때는 원래 금액을 빼고 계산한다', (tester) async {
+      await tester.pumpWidget(
+        MaterialApp(home: AddExpenseScreen(expense: alreadySpent)),
+      );
+      // 원래 45,000원 그대로면 한도 안 (자기 자신을 두 번 더하지 않음)
+      expect(find.textContaining('한도를'), findsNothing);
+
+      await tester.enterText(find.byType(TextFormField).first, '60000');
+      await tester.pump();
+      expect(find.text('이번 달 게임 과금 한도를 10,000원 넘어요'), findsOneWidget);
+    });
+  });
 }
