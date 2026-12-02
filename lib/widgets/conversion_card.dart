@@ -8,10 +8,17 @@ import 'package:break_budget/services/settings_service.dart';
 /// 게임 재화(F8)는 과금을 부추기지 않도록 맨 아래에 작은 회색 글씨로만 보여준다.
 /// 시급이나 단위가 바뀌면 알아서 다시 그린다.
 class ConversionCard extends StatelessWidget {
-  const ConversionCard({super.key, required this.amount});
+  const ConversionCard({
+    super.key,
+    required this.amount,
+    this.title = '이 돈이면…',
+  });
 
   /// 환산할 금액 (원)
   final int amount;
+
+  /// 카드 맨 위 제목. 입력 화면은 "이 돈이면…", 리포트(F10)는 "12월에 쓴 돈이면…"
+  final String title;
 
   @override
   Widget build(BuildContext context) {
@@ -28,7 +35,7 @@ class ConversionCard extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text('이 돈이면…', style: theme.textTheme.titleSmall),
+                Text(title, style: theme.textTheme.titleSmall),
                 const SizedBox(height: 8),
 
                 // 1. 알바 시간 (항상 맨 위, 강조)

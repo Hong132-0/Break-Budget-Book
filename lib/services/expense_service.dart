@@ -25,15 +25,14 @@ class ExpenseService extends ChangeNotifier {
     disconnect(); // 혹시 이전 연결이 남아 있으면 먼저 끊기
     final collection = userDoc.collection('expenses');
     _collection = collection;
-    _subscription = collection.snapshots().listen(
-      (snapshot) {
-        _expenses
-          ..clear()
-          ..addAll(snapshot.docs.map((doc) => Expense.fromMap(doc.id, doc.data())));
-        notifyListeners();
-      },
-      onError: (Object e) => debugPrint('지출 불러오기 실패: $e'),
-    );
+    _subscription = collection.snapshots().listen((snapshot) {
+      _expenses
+        ..clear()
+        ..addAll(
+          snapshot.docs.map((doc) => Expense.fromMap(doc.id, doc.data())),
+        );
+      notifyListeners();
+    }, onError: (Object e) => debugPrint('지출 불러오기 실패: $e'));
   }
 
   /// 연결을 끊고 메모리 목록을 비운다 (로그아웃할 때).
@@ -77,13 +76,25 @@ class ExpenseService extends ChangeNotifier {
   /// [category]를 주면 그 카테고리만, 안 주면(null) 전체.
   List<Expense> monthly(DateTime month, {ExpenseCategory? category}) {
     final result = _expenses
-        .where((e) =>
-            e.date.year == month.year &&
-            e.date.month == month.month &&
-            (category == null || e.category == category))
+        .where(
+          (e) =>
+              e.date.year == month.year &&
+              e.date.month == month.month &&
+              (category == null || e.category == category),
+        )
         .toList();
     result.sort(_newestFirst);
     return result;
+  }
+
+  /// [month]가 속한 달의 카테고리별 합계 (F10 리포트). 쓴 돈이 없는 카테고리는 빠진다.
+  /// 예: {식비: 120000, 게임 과금: 90000}
+  Map<ExpenseCategory, int> categoryTotals(DateTime month) {
+    final totals = <ExpenseCategory, int>{};
+    for (final e in monthly(month)) {
+      totals[e.category] = (totals[e.category] ?? 0) + e.amount;
+    }
+    return totals;
   }
 
   /// 달에 상관없이 가장 최근 지출 [count]건 (홈 "최근 지출"용)
