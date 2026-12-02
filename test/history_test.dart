@@ -13,22 +13,26 @@ void main() {
     for (final e in expenseService.expenses) {
       expenseService.remove(e.id);
     }
-    expenseService.add(Expense(
-      id: 'lunch',
-      amount: 12000,
-      category: ExpenseCategory.food,
-      date: today,
-      memo: '점심',
-      createdAt: DateTime.now(),
-    ));
-    expenseService.add(Expense(
-      id: 'skin',
-      amount: 30000,
-      category: ExpenseCategory.game,
-      date: today,
-      memo: '롤 스킨',
-      createdAt: DateTime.now(),
-    ));
+    expenseService.add(
+      Expense(
+        id: 'lunch',
+        amount: 12000,
+        category: ExpenseCategory.food,
+        date: today,
+        memo: '점심',
+        createdAt: DateTime.now(),
+      ),
+    );
+    expenseService.add(
+      Expense(
+        id: 'skin',
+        amount: 30000,
+        category: ExpenseCategory.game,
+        date: today,
+        memo: '롤 스킨',
+        createdAt: DateTime.now(),
+      ),
+    );
   });
 
   testWidgets('이번 달 지출과 합계가 보이고, 카테고리로 거를 수 있다', (tester) async {
@@ -77,5 +81,59 @@ void main() {
     expect(expenseService.expenses.length, 1);
     expect(find.text('점심'), findsNothing);
     expect(find.text('롤 스킨'), findsOneWidget);
+  });
+
+  // ---- 내역 달력 (PRD v0.12) ----
+  // setUp에서 오늘 날짜로 점심(식비) 12,000원 + 롤 스킨(게임 과금) 30,000원 = 42,000원
+
+  test('날짜별 합계: 같은 날은 더하고, 카테고리를 주면 그것만', () {
+    expect(expenseService.dailyTotals(today), {today.day: 42000});
+    expect(expenseService.dailyTotals(today, category: ExpenseCategory.game), {
+      today.day: 30000,
+    });
+  });
+
+  testWidgets('달력: 오늘 칸에 그날 합계(원 없이), 카테고리를 고르면 그것만', (tester) async {
+    await tester.pumpWidget(const MaterialApp(home: HistoryScreen()));
+
+    final todayCell = find.byKey(Key('day-${today.day}'));
+    expect(
+      find.descendant(of: todayCell, matching: find.text('42,000')),
+      findsOneWidget,
+    );
+
+    await tester.tap(find.text('게임 과금'));
+    await tester.pump();
+    expect(
+      find.descendant(of: todayCell, matching: find.text('30,000')),
+      findsOneWidget,
+    );
+    expect(find.text('42,000'), findsNothing);
+  });
+
+  testWidgets('날짜를 누르면 그날 지출만, 다시 누르면 한 달 전체', (tester) async {
+    await tester.pumpWidget(const MaterialApp(home: HistoryScreen()));
+    final todayCell = find.byKey(Key('day-${today.day}'));
+    expect(find.text('2건'), findsOneWidget);
+
+    await tester.tap(todayCell);
+    await tester.pump();
+    expect(find.text('${today.month}월 ${today.day}일 · 2건'), findsOneWidget);
+    expect(find.text('합계 42,000원'), findsOneWidget);
+
+    await tester.tap(todayCell); // 같은 날짜 다시 → 전체
+    await tester.pump();
+    expect(find.text('2건'), findsOneWidget);
+  });
+
+  testWidgets('지출이 없는 날을 누르면 그날은 비어 있다고 나온다', (tester) async {
+    // 오늘이 1일이면 2일, 아니면 1일 (둘 다 이번 달이고 지출이 없는 날)
+    final otherDay = today.day == 1 ? 2 : 1;
+    await tester.pumpWidget(const MaterialApp(home: HistoryScreen()));
+
+    await tester.tap(find.byKey(Key('day-$otherDay')));
+    await tester.pump();
+    expect(find.text('${today.month}월 $otherDay일 · 0건'), findsOneWidget);
+    expect(find.text('기록한 지출이 없어요'), findsOneWidget);
   });
 }

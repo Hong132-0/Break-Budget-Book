@@ -87,6 +87,16 @@ class ExpenseService extends ChangeNotifier {
     return result;
   }
 
+  /// [month]가 속한 달의 날짜별 합계 (F5 내역 달력). {날짜(일): 합계}, 쓴 돈이 없는 날은 빠진다.
+  /// [category]를 주면 그 카테고리만 더한다. 예: {2: 42000, 15: 8500}
+  Map<int, int> dailyTotals(DateTime month, {ExpenseCategory? category}) {
+    final totals = <int, int>{};
+    for (final e in monthly(month, category: category)) {
+      totals[e.date.day] = (totals[e.date.day] ?? 0) + e.amount;
+    }
+    return totals;
+  }
+
   /// [month]가 속한 달의 카테고리별 합계 (F10 리포트). 쓴 돈이 없는 카테고리는 빠진다.
   /// 예: {식비: 120000, 게임 과금: 90000}
   Map<ExpenseCategory, int> categoryTotals(DateTime month) {
