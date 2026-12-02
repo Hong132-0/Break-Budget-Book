@@ -54,6 +54,7 @@ void main() {
     expect(find.text('지출 수정'), findsOneWidget);
 
     await tester.enterText(find.byType(TextFormField).first, '15000');
+    await tester.ensureVisible(find.text('수정 완료')); // 화면 아래에 있으면 스크롤해서 보이게
     await tester.tap(find.text('수정 완료'));
     await tester.pumpAndSettle();
 

@@ -29,8 +29,38 @@ class _AddExpenseScreenState extends State<AddExpenseScreen> {
   ExpenseCategory? _category; // 아직 안 골랐으면 null
   bool _showCategoryError = false; // "카테고리를 골라 주세요" 표시 여부
   DateTime _date = _today(); // 기본값은 오늘
+  _AmountUnit _unit = _AmountUnit.won; // 금액 단위 버튼. 항상 [원]으로 시작
 
   static DateTime _today() => DateUtils.dateOnly(DateTime.now());
+
+  /// 실제 금액(원) = 금액 칸의 숫자 × 고른 단위. 소수점도 된다.
+  /// 예: 5 + [만] → 50,000, 5.5 + [만] → 55,000
+  /// 칸이 비었거나, 1원 아래로 떨어지면(예: 12.5 + [원] = 12.5원) null.
+  int? get _exactAmount {
+    final text = _amountController.text;
+    // 점을 뺀 숫자. 예: "5.5" → 55 (점만 있거나 비었으면 계산할 수 없음)
+    final digits = int.tryParse(text.replaceAll('.', ''));
+    if (digits == null) return null;
+
+    // 소수점 아래 자릿수만큼 10을 곱한 수. 예: "5.5" → 1자리 → 10, "5" → 0자리 → 1
+    final decimalPlaces = text.contains('.') ? text.split('.')[1].length : 0;
+    var divisor = 1;
+    for (var i = 0; i < decimalPlaces; i++) {
+      divisor *= 10;
+    }
+
+    // 예: 5.5 + [만] → 55 × 10,000 ÷ 10 = 55,000
+    // (소수를 직접 곱하면 컴퓨터 계산 오차가 생길 수 있어서, 정수로만 계산한다)
+    final total = digits * _unit.value;
+    if (total % divisor != 0) return null; // 나누어떨어지지 않음 = 1원 아래로 떨어짐
+    return total ~/ divisor;
+  }
+
+  /// 화면에 쓰는 실제 금액. 계산할 수 없으면 0 (이때 환산 카드는 숨겨진다).
+  int get _amount => _exactAmount ?? 0;
+
+  /// 저장할 수 있는 가장 큰 금액 (9자리)
+  static const int _maxAmount = 999999999;
 
   /// 수정 화면인지 (수정할 지출을 받았는지)
   bool get _isEdit => widget.expense != null;
@@ -80,7 +110,7 @@ class _AddExpenseScreenState extends State<AddExpenseScreen> {
       // 수정이면 원래 id·입력 시각을 그대로, 새 입력이면 지금 시각으로 새 id를 만든다.
       id: old?.id ?? DateTime.now().microsecondsSinceEpoch.toString(),
       createdAt: old?.createdAt ?? DateTime.now(),
-      amount: int.parse(_amountController.text),
+      amount: _amount, // 단위를 곱한 실제 금액(원)으로 저장
       category: _category!,
       date: _date,
       memo: _memoController.text.trim(),
@@ -97,7 +127,7 @@ class _AddExpenseScreenState extends State<AddExpenseScreen> {
       return;
     }
 
-    // 새 입력: 저장하고, 다음 입력을 위해 칸을 비운다 (날짜는 다시 오늘로)
+    // 새 입력: 저장하고, 다음 입력을 위해 칸을 비운다 (날짜는 다시 오늘로, 단위는 다시 [원]으로)
     expenseService.add(expense);
     messenger.showSnackBar(
       SnackBar(
@@ -109,6 +139,7 @@ class _AddExpenseScreenState extends State<AddExpenseScreen> {
     setState(() {
       _category = null;
       _date = _today();
+      _unit = _AmountUnit.won;
     });
   }
 
@@ -142,13 +173,13 @@ class _AddExpenseScreenState extends State<AddExpenseScreen> {
   }
 
   /// 2026-11-23 → "2026년 11월 23일"
-  String _dateText(DateTime date) => '${date.year}년 ${date.month}월 ${date.day}일';
+  String _dateText(DateTime date) =>
+      '${date.year}년 ${date.month}월 ${date.day}일';
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    // 지금 금액 칸에 적힌 숫자 (비었으면 0)
-    final amount = int.tryParse(_amountController.text) ?? 0;
+    final amount = _amount; // 단위를 곱한 실제 금액 (비었으면 0)
 
     return Scaffold(
       appBar: AppBar(
@@ -163,102 +194,154 @@ class _AddExpenseScreenState extends State<AddExpenseScreen> {
             ),
         ],
       ),
+      // SingleChildScrollView + Column: 칸이 몇 개 안 되니 한 번에 다 그린다.
+      // (ListView는 화면 밖 칸을 안 그려서, 저장할 때 검사에서 빠질 수 있다)
       body: Form(
         key: _formKey,
-        child: ListView(
+        child: SingleChildScrollView(
           padding: const EdgeInsets.all(16),
-          children: [
-            // 1. 금액 (숫자만, 최대 9자리)
-            TextFormField(
-              controller: _amountController,
-              decoration: const InputDecoration(
-                labelText: '금액',
-                suffixText: '원',
-                border: OutlineInputBorder(),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              // 1. 금액 (숫자와 점 하나, 최대 9글자). 칸 오른쪽에 고른 단위를 보여준다 (예: "만원")
+              TextFormField(
+                controller: _amountController,
+                decoration: InputDecoration(
+                  labelText: '금액',
+                  suffixText: _unit.suffix,
+                  // 단위가 [원]이 아니면 칸 아래에 실제 금액을 보여준다 (예: "= 50,000원")
+                  helperText: _unit != _AmountUnit.won && amount > 0
+                      ? '= ${formatWon(amount)}'
+                      : null,
+                  border: const OutlineInputBorder(),
+                ),
+                // decimal: true → 키보드에 점(.) 키가 나온다
+                keyboardType: const TextInputType.numberWithOptions(
+                  decimal: true,
+                ),
+                inputFormatters: [
+                  // 맨 앞부터 "숫자 + 점 한 개 + 숫자" 모양까지만 받는다 (점을 두 번 치면 무시)
+                  FilteringTextInputFormatter.allow(RegExp(r'^\d*\.?\d*')),
+                  LengthLimitingTextInputFormatter(9),
+                ],
+                validator: (value) {
+                  if (value == null || value.isEmpty || value == '.') {
+                    return '금액을 입력해 주세요';
+                  }
+                  final amount = _exactAmount;
+                  if (amount == null) return '1원 단위까지만 입력할 수 있어요';
+                  if (amount == 0) return '0원보다 큰 금액을 입력해 주세요';
+                  if (amount > _maxAmount) return '금액이 너무 커요';
+                  return null; // null = 문제 없음
+                },
+                // 숫자를 칠 때마다 화면을 다시 그려서 아래 환산 카드를 바로 바꾼다.
+                onChanged: (_) => setState(() {}),
               ),
-              keyboardType: TextInputType.number,
-              inputFormatters: [
-                FilteringTextInputFormatter.digitsOnly,
-                LengthLimitingTextInputFormatter(9),
-              ],
-              validator: (value) {
-                if (value == null || value.isEmpty) return '금액을 입력해 주세요';
-                if (int.parse(value) == 0) return '0원보다 큰 금액을 입력해 주세요';
-                return null; // null = 문제 없음
-              },
-              // 숫자를 칠 때마다 화면을 다시 그려서 아래 환산 카드를 바로 바꾼다.
-              onChanged: (_) => setState(() {}),
-            ),
+              const SizedBox(height: 8),
 
-            // 1-1. 즉시 환산 카드 (F4). 금액이 비었거나 0이면 숨긴다.
-            if (amount > 0)
-              Padding(
-                padding: const EdgeInsets.only(top: 12),
-                child: ConversionCard(amount: amount),
+              // 1-1. 금액 단위 버튼 (큰 단위부터, 하나만 선택)
+              SegmentedButton<_AmountUnit>(
+                segments: [
+                  for (final unit in _AmountUnit.values)
+                    ButtonSegment(value: unit, label: Text(unit.label)),
+                ],
+                selected: {_unit},
+                showSelectedIcon: false, // 고른 버튼 앞에 체크 표시를 안 붙인다 (자리가 좁아서)
+                onSelectionChanged: (selected) =>
+                    setState(() => _unit = selected.first),
               ),
-            const SizedBox(height: 24),
 
-            // 2. 카테고리 (6개 중 하나)
-            Text('카테고리', style: theme.textTheme.titleSmall),
-            const SizedBox(height: 8),
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              children: [
-                for (final category in ExpenseCategory.values)
-                  ChoiceChip(
-                    label: Text(category.label),
-                    selected: _category == category,
-                    onSelected: (_) => setState(() {
-                      _category = category;
-                      _showCategoryError = false;
-                    }),
-                  ),
-              ],
-            ),
-            if (_showCategoryError)
-              Padding(
-                padding: const EdgeInsets.only(top: 8),
-                child: Text(
-                  '카테고리를 골라 주세요',
-                  style: theme.textTheme.bodySmall?.copyWith(
-                    color: theme.colorScheme.error,
+              // 1-2. 즉시 환산 카드 (F4). 금액이 비었거나 0이면 숨긴다.
+              if (amount > 0)
+                Padding(
+                  padding: const EdgeInsets.only(top: 12),
+                  child: ConversionCard(amount: amount),
+                ),
+              const SizedBox(height: 24),
+
+              // 2. 카테고리 (6개 중 하나)
+              Text('카테고리', style: theme.textTheme.titleSmall),
+              const SizedBox(height: 8),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  for (final category in ExpenseCategory.values)
+                    ChoiceChip(
+                      label: Text(category.label),
+                      selected: _category == category,
+                      onSelected: (_) => setState(() {
+                        _category = category;
+                        _showCategoryError = false;
+                      }),
+                    ),
+                ],
+              ),
+              if (_showCategoryError)
+                Padding(
+                  padding: const EdgeInsets.only(top: 8),
+                  child: Text(
+                    '카테고리를 골라 주세요',
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: theme.colorScheme.error,
+                    ),
                   ),
                 ),
-              ),
-            const SizedBox(height: 24),
+              const SizedBox(height: 24),
 
-            // 3. 날짜 (누르면 달력)
-            Text('날짜', style: theme.textTheme.titleSmall),
-            const SizedBox(height: 8),
-            OutlinedButton.icon(
-              onPressed: _pickDate,
-              icon: const Icon(Icons.calendar_today),
-              label: Text(_dateText(_date)),
-            ),
-            const SizedBox(height: 24),
-
-            // 4. 메모 (안 써도 됨)
-            TextFormField(
-              controller: _memoController,
-              decoration: const InputDecoration(
-                labelText: '메모 (선택)',
-                border: OutlineInputBorder(),
+              // 3. 날짜 (누르면 달력)
+              Text('날짜', style: theme.textTheme.titleSmall),
+              const SizedBox(height: 8),
+              OutlinedButton.icon(
+                onPressed: _pickDate,
+                icon: const Icon(Icons.calendar_today),
+                label: Text(_dateText(_date)),
               ),
-            ),
-            const SizedBox(height: 32),
+              const SizedBox(height: 24),
 
-            // 저장 버튼 (수정 화면이면 "수정 완료")
-            FilledButton(
-              onPressed: _save,
-              style: FilledButton.styleFrom(
-                minimumSize: const Size.fromHeight(48),
+              // 4. 메모 (안 써도 됨)
+              TextFormField(
+                controller: _memoController,
+                decoration: const InputDecoration(
+                  labelText: '메모 (선택)',
+                  border: OutlineInputBorder(),
+                ),
               ),
-              child: Text(_isEdit ? '수정 완료' : '저장'),
-            ),
-          ],
+              const SizedBox(height: 32),
+
+              // 저장 버튼 (수정 화면이면 "수정 완료")
+              FilledButton(
+                onPressed: _save,
+                style: FilledButton.styleFrom(
+                  minimumSize: const Size.fromHeight(48),
+                ),
+                child: Text(_isEdit ? '수정 완료' : '저장'),
+              ),
+            ],
+          ),
         ),
       ),
     );
   }
+}
+
+/// 금액 단위 버튼 (PRD "금액 단위 버튼 (F3)"). 큰 단위부터 순서대로.
+/// 실제 금액 = 금액 칸의 숫자 × [value]. 예: 5 + [만] → 50,000원
+enum _AmountUnit {
+  million('백만', 1000000),
+  hundredThousand('십만', 100000),
+  tenThousand('만', 10000),
+  thousand('천', 1000),
+  won('원', 1);
+
+  const _AmountUnit(this.label, this.value);
+
+  /// 버튼에 보여줄 글자
+  final String label;
+
+  /// 이 단위가 몇 원인지
+  final int value;
+
+  /// 금액 칸 오른쪽에 붙일 글자. 예: [만] → "만원", [원] → "원"
+  String get suffix => this == won ? '원' : '$label원';
 }
