@@ -30,6 +30,9 @@ class ConversionUnit {
   /// 화면에 보여줄 글자. 예: "배달 1번 15,000원"
   String get label => '$name 1$counter ${formatWon(price)}';
 
+  /// 환산값을 보여주는 방식. 취미와 연결 안 된 단위(F7에서 직접 추가)는 개수로.
+  UnitDisplay get display => hobby?.display ?? UnitDisplay.count;
+
   /// Firestore에 저장할 모양으로 바꾼다.
   Map<String, dynamic> toMap() => {
         'name': name,

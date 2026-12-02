@@ -68,10 +68,10 @@ class Expense {
 }
 
 /// 숫자에 세 자리마다 쉼표를 찍고 "원"을 붙인다. 예: 1234567 → "1,234,567원"
-String formatWon(int amount) {
-  final withComma = amount.toString().replaceAllMapped(
-    RegExp(r'\B(?=(\d{3})+(?!\d))'),
-    (match) => ',',
-  );
-  return '$withComma원';
-}
+String formatWon(int amount) => '${withComma(amount)}원';
+
+/// 숫자에 세 자리마다 쉼표를 찍는다. 예: 1234567 → "1,234,567"
+String withComma(int number) => number.toString().replaceAllMapped(
+      RegExp(r'\B(?=(\d{3})+(?!\d))'),
+      (match) => ',',
+    );

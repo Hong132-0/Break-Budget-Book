@@ -3,10 +3,11 @@ import 'package:flutter/services.dart';
 
 import 'package:break_budget/models/expense.dart';
 import 'package:break_budget/services/expense_service.dart';
+import 'package:break_budget/widgets/conversion_card.dart';
 
 /// 지출 입력 화면(F3). 금액·카테고리·날짜·메모를 받아 지출을 저장한다.
 /// [expense]를 넘기면 "수정 화면"이 된다(F5 내역에서 한 줄을 눌렀을 때). 수정 화면에서는 삭제도 할 수 있다.
-/// 즉시 환산 카드(F4)는 13주차에 금액 칸 아래에 넣는다.
+/// 금액 칸 아래에는 즉시 환산 카드(F4)가 나온다.
 class AddExpenseScreen extends StatefulWidget {
   const AddExpenseScreen({super.key, this.expense});
 
@@ -146,6 +147,8 @@ class _AddExpenseScreenState extends State<AddExpenseScreen> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    // 지금 금액 칸에 적힌 숫자 (비었으면 0)
+    final amount = int.tryParse(_amountController.text) ?? 0;
 
     return Scaffold(
       appBar: AppBar(
@@ -183,7 +186,16 @@ class _AddExpenseScreenState extends State<AddExpenseScreen> {
                 if (int.parse(value) == 0) return '0원보다 큰 금액을 입력해 주세요';
                 return null; // null = 문제 없음
               },
+              // 숫자를 칠 때마다 화면을 다시 그려서 아래 환산 카드를 바로 바꾼다.
+              onChanged: (_) => setState(() {}),
             ),
+
+            // 1-1. 즉시 환산 카드 (F4). 금액이 비었거나 0이면 숨긴다.
+            if (amount > 0)
+              Padding(
+                padding: const EdgeInsets.only(top: 12),
+                child: ConversionCard(amount: amount),
+              ),
             const SizedBox(height: 24),
 
             // 2. 카테고리 (6개 중 하나)

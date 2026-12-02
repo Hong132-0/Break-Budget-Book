@@ -2,10 +2,15 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:break_budget/models/expense.dart';
+import 'package:break_budget/models/hobby.dart';
 import 'package:break_budget/screens/add_expense_screen.dart';
 import 'package:break_budget/services/expense_service.dart';
+import 'package:break_budget/services/settings_service.dart';
 
 void main() {
+  // 테스트마다 설정(시급·단위)을 처음 상태로 되돌린다.
+  setUp(() => settingsService.disconnect());
+
   test('amountText는 세 자리마다 쉼표를 찍는다', () {
     Expense make(int amount) => Expense(
           id: 'test',
@@ -48,5 +53,39 @@ void main() {
     // 안내 문구가 뜨고, 금액 칸이 비워졌는지
     expect(find.text('식비 12,000원 저장했어요'), findsOneWidget);
     expect(find.text('12000'), findsNothing);
+  });
+
+  testWidgets('금액을 치면 "이 돈이면…" 카드가 나오고, 비우면 사라진다 (F4)', (tester) async {
+    settingsService.saveSurvey(
+      hourlyWage: 10320,
+      hobbies: {Hobby.delivery, Hobby.exercise},
+      prices: {Hobby.exercise: 300000},
+    );
+    await tester.pumpWidget(const MaterialApp(home: AddExpenseScreen()));
+    expect(find.text('이 돈이면…'), findsNothing); // 처음엔 금액이 비어서 숨김
+
+    await tester.enterText(find.byType(TextFormField).first, '50000');
+    await tester.pump();
+    expect(find.text('이 돈이면…'), findsOneWidget);
+    expect(find.text('알바 약 4시간 51분'), findsOneWidget);
+    expect(find.text('· 헬스장 5일 치'), findsOneWidget);
+    expect(find.text('· 배달 3.3번'), findsOneWidget);
+
+    await tester.enterText(find.byType(TextFormField).first, '');
+    await tester.pump();
+    expect(find.text('이 돈이면…'), findsNothing);
+  });
+
+  testWidgets('수정 화면에서는 원래 금액으로 환산 카드가 바로 보인다', (tester) async {
+    final old = Expense(
+      id: 'old',
+      amount: 10320,
+      category: ExpenseCategory.food,
+      date: DateTime(2026, 12, 2),
+      createdAt: DateTime(2026, 12, 2),
+    );
+    await tester.pumpWidget(MaterialApp(home: AddExpenseScreen(expense: old)));
+
+    expect(find.text('알바 약 1시간'), findsOneWidget); // 10,320원 = 시급 1시간
   });
 }
