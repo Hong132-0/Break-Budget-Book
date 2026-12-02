@@ -97,6 +97,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('me@test.com'), findsOneWidget);
 
+    await tester.ensureVisible(find.text('로그아웃')); // 계정 구역이 맨 아래라 스크롤해서 보이게
     await tester.tap(find.text('로그아웃'));
     await tester.pumpAndSettle();
     expect(find.byType(NavigationBar), findsNothing);

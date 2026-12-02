@@ -1,11 +1,11 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 
 import 'package:break_budget/models/conversion.dart';
 import 'package:break_budget/models/conversion_unit.dart';
 import 'package:break_budget/models/expense.dart';
 import 'package:break_budget/models/hobby.dart';
 import 'package:break_budget/services/settings_service.dart';
+import 'package:break_budget/widgets/amount_field.dart';
 
 /// 가입 설문 화면(F2). 회원가입 직후에 한 번만 나온다.
 /// 좋아하는 것과 알바 시급을 받아 추천 환산 단위를 저장하고, 닫히면 하단 탭 화면(홈)이 보인다.
@@ -20,8 +20,9 @@ class _SurveyScreenState extends State<SurveyScreen> {
   final _formKey = GlobalKey<FormState>();
 
   // 시급 칸. 처음에는 기본값(2026년 최저시급)을 채워 둔다.
-  final _wageController =
-      TextEditingController(text: defaultHourlyWage.toString());
+  final _wageController = TextEditingController(
+    text: defaultHourlyWage.toString(),
+  );
 
   // 가격을 따로 물어보는 취미(운동·옷·친구 만나기)마다 입력 칸 하나씩
   final _priceControllers = {
@@ -78,18 +79,12 @@ class _SurveyScreenState extends State<SurveyScreen> {
     Navigator.of(context).pop();
   }
 
-  /// 금액 칸 검사: 비었거나 0이면 안내 문구
-  String? _validateAmount(String? value, String emptyMessage) {
-    if (value == null || value.isEmpty) return emptyMessage;
-    if (int.parse(value) == 0) return '0원보다 큰 금액을 입력해 주세요';
-    return null; // null = 문제 없음
-  }
-
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final gray = theme.textTheme.bodySmall
-        ?.copyWith(color: theme.colorScheme.onSurfaceVariant);
+    final gray = theme.textTheme.bodySmall?.copyWith(
+      color: theme.colorScheme.onSurfaceVariant,
+    );
     final wage = _number(_wageController);
 
     // PopScope(canPop: false): 휴대폰 뒤로 가기로 설문을 건너뛰지 못하게 막는다.
@@ -135,26 +130,27 @@ class _SurveyScreenState extends State<SurveyScreen> {
 
                   // 2. 고른 것 중 가격을 물어보는 취미마다 입력 칸
                   for (final hobby in Hobby.values)
-                    if (_selected.contains(hobby) && hobby.priceQuestion != null)
+                    if (_selected.contains(hobby) &&
+                        hobby.priceQuestion != null)
                       Padding(
                         padding: const EdgeInsets.only(top: 16),
-                        child: _AmountField(
+                        child: AmountField(
                           controller: _priceControllers[hobby]!,
                           label: hobby.priceQuestion!,
                           validator: (value) =>
-                              _validateAmount(value, '금액을 입력해 주세요'),
+                              validateWon(value, emptyMessage: '금액을 입력해 주세요'),
                           onChanged: () => setState(() {}), // 미리보기 다시 그리기
                         ),
                       ),
                   const SizedBox(height: 32),
 
                   // 3. 알바 시급
-                  _AmountField(
+                  AmountField(
                     controller: _wageController,
                     label: '알바 시급',
                     helperText: '처음 값은 2026년 최저시급이에요',
                     validator: (value) =>
-                        _validateAmount(value, '시급을 입력해 주세요'),
+                        validateWon(value, emptyMessage: '시급을 입력해 주세요'),
                     onChanged: () => setState(() {}),
                   ),
                   const SizedBox(height: 32),
@@ -166,8 +162,10 @@ class _SurveyScreenState extends State<SurveyScreen> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text('이렇게 바꿔서 보여드려요',
-                              style: theme.textTheme.titleSmall),
+                          Text(
+                            '이렇게 바꿔서 보여드려요',
+                            style: theme.textTheme.titleSmall,
+                          ),
                           const SizedBox(height: 8),
                           if (wage != null && wage > 0)
                             Text('· 알바 1시간 ${formatWon(wage)}'),
@@ -175,8 +173,7 @@ class _SurveyScreenState extends State<SurveyScreen> {
                             Text('· ${unit.label}'),
                           if (_selected.contains(Hobby.game)) ...[
                             const SizedBox(height: 8),
-                            Text('게임 재화 환율은 나중에 설정에서 넣을 수 있어요',
-                                style: gray),
+                            Text('게임 재화 환율은 나중에 설정에서 넣을 수 있어요', style: gray),
                           ],
                         ],
                       ),
@@ -197,43 +194,6 @@ class _SurveyScreenState extends State<SurveyScreen> {
           ),
         ),
       ),
-    );
-  }
-}
-
-/// 원 단위 숫자 입력 칸 (숫자만, 최대 9자리). 시급·가격 칸이 같이 쓴다.
-class _AmountField extends StatelessWidget {
-  const _AmountField({
-    required this.controller,
-    required this.label,
-    required this.validator,
-    required this.onChanged,
-    this.helperText,
-  });
-
-  final TextEditingController controller;
-  final String label;
-  final String? helperText;
-  final FormFieldValidator<String> validator;
-  final VoidCallback onChanged;
-
-  @override
-  Widget build(BuildContext context) {
-    return TextFormField(
-      controller: controller,
-      decoration: InputDecoration(
-        labelText: label,
-        helperText: helperText,
-        suffixText: '원',
-        border: const OutlineInputBorder(),
-      ),
-      keyboardType: TextInputType.number,
-      inputFormatters: [
-        FilteringTextInputFormatter.digitsOnly,
-        LengthLimitingTextInputFormatter(9),
-      ],
-      validator: validator,
-      onChanged: (_) => onChanged(),
     );
   }
 }

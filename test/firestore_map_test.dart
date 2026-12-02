@@ -44,27 +44,40 @@ void main() {
       'isGameCurrency': false,
     });
 
-    final back = ConversionUnit.fromMap(map);
+    expect(unit.id, 'exercise'); // 설문 단위의 id = 취미 이름 (문서 이름으로 쓰고, 안에는 안 넣음)
+
+    final back = ConversionUnit.fromMap('exercise', map);
+    expect(back.id, 'exercise');
     expect(back.label, '헬스장 1달 80,000원');
     expect(back.hobby, Hobby.exercise);
 
     // 취미와 연결 안 된 단위(F7에서 직접 추가)는 hobby가 null
-    final custom = ConversionUnit.fromMap(
-        {'name': '커피', 'counter': '잔', 'price': 4500, 'hobby': null});
+    final custom = ConversionUnit.fromMap('1764000000000000', {
+      'name': '커피',
+      'counter': '잔',
+      'price': 4500,
+      'hobby': null,
+    });
+    expect(custom.id, '1764000000000000');
     expect(custom.hobby, isNull);
     expect(custom.isGameCurrency, isFalse);
   });
 
   test('로그아웃(연결 끊기)하면 지출과 설정이 처음 상태로 돌아간다', () {
-    expenseService.add(Expense(
-      id: 'x',
-      amount: 5000,
-      category: ExpenseCategory.food,
-      date: DateTime(2026, 12, 2),
-      createdAt: DateTime(2026, 12, 2),
-    ));
+    expenseService.add(
+      Expense(
+        id: 'x',
+        amount: 5000,
+        category: ExpenseCategory.food,
+        date: DateTime(2026, 12, 2),
+        createdAt: DateTime(2026, 12, 2),
+      ),
+    );
     settingsService.saveSurvey(
-        hourlyWage: 12000, hobbies: {Hobby.delivery}, prices: {});
+      hourlyWage: 12000,
+      hobbies: {Hobby.delivery},
+      prices: {},
+    );
     settingsService.gameMonthlyLimit = 50000;
 
     expenseService.disconnect();

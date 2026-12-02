@@ -24,8 +24,10 @@ void main() {
   test('옷·친구 만나기는 한 달 예산 대비 비율로 보여준다', () {
     expect(unitText(50000, unitFor(Hobby.clothes, 100000)), '옷 한 달 예산의 50%');
     expect(unitText(500, unitFor(Hobby.clothes, 100000)), '옷 한 달 예산의 0.5%');
-    expect(unitText(150000, unitFor(Hobby.friends, 100000)),
-        '친구 만나기 한 달 예산의 150%');
+    expect(
+      unitText(150000, unitFor(Hobby.friends, 100000)),
+      '친구 만나기 한 달 예산의 150%',
+    );
   });
 
   test('소수점 둘째 자리에서 반올림하고, 큰 수에는 쉼표를 찍는다', () {
@@ -37,7 +39,12 @@ void main() {
   });
 
   test('취미와 연결 안 된 단위(F7에서 직접 추가)는 개수로 보여준다', () {
-    const coffee = ConversionUnit(name: '커피', counter: '잔', price: 4500);
+    const coffee = ConversionUnit(
+      id: 'coffee',
+      name: '커피',
+      counter: '잔',
+      price: 4500,
+    );
     expect(unitText(10000, coffee), '커피 2.2잔');
   });
 }

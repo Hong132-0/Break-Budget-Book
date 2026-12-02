@@ -5,12 +5,17 @@ import 'package:break_budget/models/hobby.dart';
 /// Firestore의 users/{uid}/units 문서 하나와 같은 모양이다.
 class ConversionUnit {
   const ConversionUnit({
+    required this.id,
     required this.name,
     required this.counter,
     required this.price,
     this.hobby,
     this.isGameCurrency = false,
   });
+
+  /// 단위마다 다른 이름표 = Firestore 문서 이름. 가격 수정·삭제할 때 "어떤 단위인지" 찾는 데 쓴다.
+  /// 설문에서 추천된 단위는 취미 이름(예: "delivery"), 직접 추가한 단위는 추가한 시각.
+  final String id;
 
   /// 단위 이름 (예: "배달")
   final String name;
@@ -33,19 +38,30 @@ class ConversionUnit {
   /// 환산값을 보여주는 방식. 취미와 연결 안 된 단위(F7에서 직접 추가)는 개수로.
   UnitDisplay get display => hobby?.display ?? UnitDisplay.count;
 
-  /// Firestore에 저장할 모양으로 바꾼다.
-  Map<String, dynamic> toMap() => {
-        'name': name,
-        'counter': counter,
-        'price': price,
-        'hobby': hobby?.name, // 예: Hobby.delivery → "delivery", 없으면 null
-        'isGameCurrency': isGameCurrency,
-      };
+  /// 가격만 바꾼 새 단위 (F7 가격 수정). 이름·세는 말·취미 연결은 그대로.
+  ConversionUnit withPrice(int newPrice) => ConversionUnit(
+    id: id,
+    name: name,
+    counter: counter,
+    price: newPrice,
+    hobby: hobby,
+    isGameCurrency: isGameCurrency,
+  );
 
-  /// Firestore 문서 내용을 ConversionUnit으로 바꾼다.
-  factory ConversionUnit.fromMap(Map<String, dynamic> map) {
+  /// Firestore에 저장할 모양으로 바꾼다. (id는 문서 이름으로 쓰므로 안에 넣지 않는다)
+  Map<String, dynamic> toMap() => {
+    'name': name,
+    'counter': counter,
+    'price': price,
+    'hobby': hobby?.name, // 예: Hobby.delivery → "delivery", 없으면 null
+    'isGameCurrency': isGameCurrency,
+  };
+
+  /// Firestore 문서(이름 [id], 내용 [map])를 ConversionUnit으로 바꾼다.
+  factory ConversionUnit.fromMap(String id, Map<String, dynamic> map) {
     final hobbyName = map['hobby'] as String?;
     return ConversionUnit(
+      id: id,
       name: map['name'] as String,
       counter: map['counter'] as String? ?? '',
       price: map['price'] as int,
@@ -62,6 +78,7 @@ class ConversionUnit {
     if (name == null || unitPrice == null) return null;
 
     return ConversionUnit(
+      id: hobby.name, // 취미마다 추천 단위는 하나라서 취미 이름을 id로 쓴다
       name: name,
       counter: hobby.counter,
       price: unitPrice,

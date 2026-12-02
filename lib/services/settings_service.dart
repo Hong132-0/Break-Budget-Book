@@ -47,40 +47,38 @@ class SettingsService extends ChangeNotifier {
 
   /// 로그인한 사람의 문서 [userDoc]와 연결한다. [email]은 설문 저장 때 문서에 같이 적는다.
   /// Firestore 내용이 바뀔 때마다 메모리 값을 새로 채운다.
-  void connect(DocumentReference<Map<String, dynamic>> userDoc,
-      {required String email}) {
+  void connect(
+    DocumentReference<Map<String, dynamic>> userDoc, {
+    required String email,
+  }) {
     disconnect(); // 혹시 이전 연결이 남아 있으면 먼저 끊기
     _userDoc = userDoc;
     _email = email;
 
     // 1) users/{uid} 문서: 시급, 한도, 취미
-    _userSubscription = userDoc.snapshots().listen(
-      (snapshot) {
-        // 문서가 아직 없으면(설문 전) 빈 내용 → 모두 기본값
-        final data = snapshot.data() ?? {};
-        _hourlyWage = data['hourlyWage'] as int? ?? defaultHourlyWage;
-        _gameMonthlyLimit = data['gameMonthlyLimit'] as int?;
-        final names = data['hobbies'] as List<dynamic>? ?? [];
-        _hobbies = [for (final name in names) Hobby.values.byName(name as String)];
-        notifyListeners();
-      },
-      onError: (Object e) => debugPrint('설정 불러오기 실패: $e'),
-    );
+    _userSubscription = userDoc.snapshots().listen((snapshot) {
+      // 문서가 아직 없으면(설문 전) 빈 내용 → 모두 기본값
+      final data = snapshot.data() ?? {};
+      _hourlyWage = data['hourlyWage'] as int? ?? defaultHourlyWage;
+      _gameMonthlyLimit = data['gameMonthlyLimit'] as int?;
+      final names = data['hobbies'] as List<dynamic>? ?? [];
+      _hobbies = [
+        for (final name in names) Hobby.values.byName(name as String),
+      ];
+      notifyListeners();
+    }, onError: (Object e) => debugPrint('설정 불러오기 실패: $e'));
 
     // 2) users/{uid}/units: 환산 단위 목록
-    _unitsSubscription = userDoc.collection('units').snapshots().listen(
-      (snapshot) {
-        _units = [
-          for (final doc in snapshot.docs) ConversionUnit.fromMap(doc.data()),
-        ];
-        // Firestore는 순서를 기억하지 않아서, 설문 칩 순서대로 다시 줄 세운다.
-        // (취미와 연결 안 된 단위는 맨 뒤로)
-        _units.sort((a, b) =>
-            (a.hobby?.index ?? 99).compareTo(b.hobby?.index ?? 99));
-        notifyListeners();
-      },
-      onError: (Object e) => debugPrint('환산 단위 불러오기 실패: $e'),
-    );
+    _unitsSubscription = userDoc.collection('units').snapshots().listen((
+      snapshot,
+    ) {
+      _units = [
+        for (final doc in snapshot.docs)
+          ConversionUnit.fromMap(doc.id, doc.data()),
+      ];
+      _units.sort(_unitOrder);
+      notifyListeners();
+    }, onError: (Object e) => debugPrint('환산 단위 불러오기 실패: $e'));
   }
 
   /// 연결을 끊고 모든 값을 처음 상태로 되돌린다 (로그아웃할 때).
@@ -131,9 +129,58 @@ class SettingsService extends ChangeNotifier {
       SetOptions(merge: true), // merge: 문서에 다른 칸(한도 등)이 있으면 지우지 않고 남긴다
     );
     for (final unit in _units) {
-      batch.set(userDoc.collection('units').doc(), unit.toMap()); // doc(): 이름 자동 생성
+      batch.set(
+        userDoc.collection('units').doc(unit.id),
+        unit.toMap(),
+      ); // 문서 이름 = 단위 id
     }
     batch.commit().catchError(_logError);
+  }
+
+  /// 단위를 하나 추가한다 (F7). 직접 추가한 단위는 취미와 연결되지 않아 개수로 보여준다.
+  void addUnit({
+    required String name,
+    required String counter,
+    required int price,
+  }) {
+    final unit = ConversionUnit(
+      // id = 추가한 시각. 시각 순서 = 이름 순서라서, 추가한 순서대로 줄 세울 수 있다.
+      id: DateTime.now().microsecondsSinceEpoch.toString(),
+      name: name,
+      counter: counter,
+      price: price,
+    );
+    _units = [..._units, unit]; // 맨 뒤에 붙인다
+    notifyListeners();
+    _unitsCollection?.doc(unit.id).set(unit.toMap()).catchError(_logError);
+  }
+
+  /// id가 [id]인 단위의 가격만 바꾼다 (F7).
+  void updateUnitPrice(String id, int price) {
+    final index = _units.indexWhere((u) => u.id == id);
+    if (index == -1) return; // 못 찾으면 아무것도 안 함
+    final updated = _units[index].withPrice(price);
+    _units = [..._units]..[index] = updated;
+    notifyListeners();
+    _unitsCollection?.doc(id).set(updated.toMap()).catchError(_logError);
+  }
+
+  /// id가 [id]인 단위를 삭제한다 (F7).
+  void removeUnit(String id) {
+    _units = _units.where((u) => u.id != id).toList();
+    notifyListeners();
+    _unitsCollection?.doc(id).delete().catchError(_logError);
+  }
+
+  /// Firestore의 단위 목록 위치. 연결 안 됐으면 null → 메모리에만 저장.
+  CollectionReference<Map<String, dynamic>>? get _unitsCollection =>
+      _userDoc?.collection('units');
+
+  /// 단위 줄 세우기 규칙 (Firestore는 순서를 기억하지 않아서 직접 정한다):
+  /// 설문 단위가 설문 칩 순서대로 먼저, 직접 추가한 단위(취미 없음)는 맨 뒤에 추가한 순서대로.
+  static int _unitOrder(ConversionUnit a, ConversionUnit b) {
+    final byHobby = (a.hobby?.index ?? 99).compareTo(b.hobby?.index ?? 99);
+    return byHobby != 0 ? byHobby : a.id.compareTo(b.id);
   }
 
   /// users/{uid} 문서의 일부 칸만 바꿔 저장한다 (연결돼 있을 때만).
