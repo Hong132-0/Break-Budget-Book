@@ -1,0 +1,12 @@
+rules_version = '2';
+
+// Firestore 보안 규칙: 로그인한 사람은 자기 users/{uid} 문서와 그 아래(expenses, units)만 읽고 쓸 수 있다.
+// 다른 사람의 데이터나 로그인하지 않은 요청은 모두 거절된다.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // {document=**}: users/{uid} 문서 자신과 그 아래 모든 문서
+    match /users/{uid}/{document=**} {
+      allow read, write: if request.auth != null && request.auth.uid == uid;
+    }
+  }
+}

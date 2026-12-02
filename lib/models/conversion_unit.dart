@@ -30,6 +30,27 @@ class ConversionUnit {
   /// 화면에 보여줄 글자. 예: "배달 1번 15,000원"
   String get label => '$name 1$counter ${formatWon(price)}';
 
+  /// Firestore에 저장할 모양으로 바꾼다.
+  Map<String, dynamic> toMap() => {
+        'name': name,
+        'counter': counter,
+        'price': price,
+        'hobby': hobby?.name, // 예: Hobby.delivery → "delivery", 없으면 null
+        'isGameCurrency': isGameCurrency,
+      };
+
+  /// Firestore 문서 내용을 ConversionUnit으로 바꾼다.
+  factory ConversionUnit.fromMap(Map<String, dynamic> map) {
+    final hobbyName = map['hobby'] as String?;
+    return ConversionUnit(
+      name: map['name'] as String,
+      counter: map['counter'] as String? ?? '',
+      price: map['price'] as int,
+      hobby: hobbyName == null ? null : Hobby.values.byName(hobbyName),
+      isGameCurrency: map['isGameCurrency'] as bool? ?? false,
+    );
+  }
+
   /// [hobby]를 고른 사람에게 추천할 단위. 추천할 단위가 없으면 null.
   /// [price]는 설문에서 따로 물어본 가격 (운동·옷·친구 만나기만 쓴다).
   static ConversionUnit? recommendedFor(Hobby hobby, {int? price}) {

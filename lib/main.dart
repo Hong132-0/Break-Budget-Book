@@ -4,6 +4,7 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 
 import 'package:break_budget/firebase_options.dart';
 import 'package:break_budget/screens/auth_gate.dart';
+import 'package:break_budget/services/cloud_sync.dart';
 
 // async: Firebase 준비가 끝날 때까지 기다렸다가(await) 앱을 띄운다.
 Future<void> main() async {
@@ -11,6 +12,8 @@ Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   // firebase_options.dart(flutterfire가 만든 파일)의 정보로 break-budget 프로젝트에 연결
   await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
+  // 로그인하면 지출·설정을 Firestore에 저장하도록 연결 (cloud_sync.dart)
+  startCloudSync();
   runApp(const BreakBudgetApp());
 }
 

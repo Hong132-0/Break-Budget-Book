@@ -1,3 +1,6 @@
+import 'dart:async';
+
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/foundation.dart';
 
 import 'package:break_budget/models/conversion.dart';
@@ -5,7 +8,8 @@ import 'package:break_budget/models/conversion_unit.dart';
 import 'package:break_budget/models/hobby.dart';
 
 /// 사용자 설정(알바 시급, 고른 취미, 환산 단위, 게임 과금 월 한도)을 보관하는 저장소.
-/// 지금은 메모리에만 있고, 나중에 Firestore users/{uid} 문서와 units 컬렉션으로 옮긴다.
+/// 로그인하면 Firestore의 users/{uid} 문서와 그 아래 units와 연결돼서, 앱을 꺼도 남는다.
+/// 연결 전(로그아웃 상태, 테스트)에는 메모리에만 저장한다.
 /// 처음 값은 가입 설문(F2)에서 정하고, 바꾸는 화면은 설정 탭(F7 시급·단위, F9 한도)에서 만든다.
 class SettingsService extends ChangeNotifier {
   int _hourlyWage = defaultHourlyWage;
@@ -13,11 +17,18 @@ class SettingsService extends ChangeNotifier {
   List<Hobby> _hobbies = [];
   List<ConversionUnit> _units = [];
 
+  // Firestore 연결 정보. _userDoc이 null이면 연결 안 됨 → 메모리에만 저장.
+  DocumentReference<Map<String, dynamic>>? _userDoc;
+  String _email = '';
+  StreamSubscription<DocumentSnapshot<Map<String, dynamic>>>? _userSubscription;
+  StreamSubscription<QuerySnapshot<Map<String, dynamic>>>? _unitsSubscription;
+
   /// 알바 시급 (원)
   int get hourlyWage => _hourlyWage;
   set hourlyWage(int value) {
     _hourlyWage = value;
     notifyListeners(); // 홈처럼 이 값을 쓰는 화면에 "바뀌었어" 알리기
+    _saveToUserDoc({'hourlyWage': value});
   }
 
   /// 게임 과금 월 한도 (원). null이면 아직 안 정한 것.
@@ -25,6 +36,7 @@ class SettingsService extends ChangeNotifier {
   set gameMonthlyLimit(int? value) {
     _gameMonthlyLimit = value;
     notifyListeners();
+    _saveToUserDoc({'gameMonthlyLimit': value});
   }
 
   /// 가입 설문에서 고른 취미 (읽기 전용)
@@ -32,6 +44,59 @@ class SettingsService extends ChangeNotifier {
 
   /// 환산에 쓸 단위 목록 (읽기 전용). 알바 시간은 시급으로 따로 계산하므로 여기 없다.
   List<ConversionUnit> get units => List.unmodifiable(_units);
+
+  /// 로그인한 사람의 문서 [userDoc]와 연결한다. [email]은 설문 저장 때 문서에 같이 적는다.
+  /// Firestore 내용이 바뀔 때마다 메모리 값을 새로 채운다.
+  void connect(DocumentReference<Map<String, dynamic>> userDoc,
+      {required String email}) {
+    disconnect(); // 혹시 이전 연결이 남아 있으면 먼저 끊기
+    _userDoc = userDoc;
+    _email = email;
+
+    // 1) users/{uid} 문서: 시급, 한도, 취미
+    _userSubscription = userDoc.snapshots().listen(
+      (snapshot) {
+        // 문서가 아직 없으면(설문 전) 빈 내용 → 모두 기본값
+        final data = snapshot.data() ?? {};
+        _hourlyWage = data['hourlyWage'] as int? ?? defaultHourlyWage;
+        _gameMonthlyLimit = data['gameMonthlyLimit'] as int?;
+        final names = data['hobbies'] as List<dynamic>? ?? [];
+        _hobbies = [for (final name in names) Hobby.values.byName(name as String)];
+        notifyListeners();
+      },
+      onError: (Object e) => debugPrint('설정 불러오기 실패: $e'),
+    );
+
+    // 2) users/{uid}/units: 환산 단위 목록
+    _unitsSubscription = userDoc.collection('units').snapshots().listen(
+      (snapshot) {
+        _units = [
+          for (final doc in snapshot.docs) ConversionUnit.fromMap(doc.data()),
+        ];
+        // Firestore는 순서를 기억하지 않아서, 설문 칩 순서대로 다시 줄 세운다.
+        // (취미와 연결 안 된 단위는 맨 뒤로)
+        _units.sort((a, b) =>
+            (a.hobby?.index ?? 99).compareTo(b.hobby?.index ?? 99));
+        notifyListeners();
+      },
+      onError: (Object e) => debugPrint('환산 단위 불러오기 실패: $e'),
+    );
+  }
+
+  /// 연결을 끊고 모든 값을 처음 상태로 되돌린다 (로그아웃할 때).
+  void disconnect() {
+    _userSubscription?.cancel();
+    _unitsSubscription?.cancel();
+    _userSubscription = null;
+    _unitsSubscription = null;
+    _userDoc = null;
+    _email = '';
+    _hourlyWage = defaultHourlyWage;
+    _gameMonthlyLimit = null;
+    _hobbies = [];
+    _units = [];
+    notifyListeners();
+  }
 
   /// 가입 설문(F2) 결과를 한 번에 저장한다.
   /// [prices]는 설문에서 따로 물어본 가격 (운동·옷·친구 만나기).
@@ -50,7 +115,34 @@ class SettingsService extends ChangeNotifier {
       if (unit != null) _units.add(unit); // 추천 단위가 없는 취미(게임)는 건너뛴다
     }
     notifyListeners();
+
+    // 연결돼 있으면 Firestore에도 저장. batch: 여러 개를 "한 번에 다 되거나, 다 안 되거나"로 묶어 저장.
+    final userDoc = _userDoc;
+    if (userDoc == null) return;
+    final batch = userDoc.firestore.batch();
+    batch.set(
+      userDoc,
+      {
+        'email': _email,
+        'hourlyWage': _hourlyWage,
+        'hobbies': [for (final hobby in _hobbies) hobby.name],
+        'createdAt': FieldValue.serverTimestamp(), // 가입일 = 서버가 받은 시각
+      },
+      SetOptions(merge: true), // merge: 문서에 다른 칸(한도 등)이 있으면 지우지 않고 남긴다
+    );
+    for (final unit in _units) {
+      batch.set(userDoc.collection('units').doc(), unit.toMap()); // doc(): 이름 자동 생성
+    }
+    batch.commit().catchError(_logError);
   }
+
+  /// users/{uid} 문서의 일부 칸만 바꿔 저장한다 (연결돼 있을 때만).
+  void _saveToUserDoc(Map<String, dynamic> fields) {
+    _userDoc?.set(fields, SetOptions(merge: true)).catchError(_logError);
+  }
+
+  /// Firestore 저장이 실패하면(예: 보안 규칙에 막힘) 디버그 창에 이유를 적는다.
+  void _logError(Object e) => debugPrint('설정 저장 실패: $e');
 }
 
 /// 앱 전체가 같이 쓰는 설정 저장소 하나

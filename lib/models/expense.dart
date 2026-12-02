@@ -1,3 +1,5 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
+
 /// 지출 카테고리 6가지 (PRD F3).
 enum ExpenseCategory {
   food('식비'),
@@ -44,6 +46,25 @@ class Expense {
 
   /// 쉼표를 찍은 금액 글자. 예: 12000 → "12,000원"
   String get amountText => formatWon(amount);
+
+  /// Firestore에 저장할 모양으로 바꾼다. (id는 문서 이름으로 쓰므로 안에 넣지 않는다)
+  Map<String, dynamic> toMap() => {
+        'amount': amount,
+        'category': category.name, // 예: ExpenseCategory.food → "food"
+        'date': Timestamp.fromDate(date), // Timestamp: Firestore의 날짜·시각 형식
+        'memo': memo,
+        'createdAt': Timestamp.fromDate(createdAt),
+      };
+
+  /// Firestore 문서(이름 [id], 내용 [map])를 Expense로 바꾼다.
+  factory Expense.fromMap(String id, Map<String, dynamic> map) => Expense(
+        id: id,
+        amount: map['amount'] as int,
+        category: ExpenseCategory.values.byName(map['category'] as String),
+        date: (map['date'] as Timestamp).toDate(),
+        memo: map['memo'] as String? ?? '',
+        createdAt: (map['createdAt'] as Timestamp).toDate(),
+      );
 }
 
 /// 숫자에 세 자리마다 쉼표를 찍고 "원"을 붙인다. 예: 1234567 → "1,234,567원"
