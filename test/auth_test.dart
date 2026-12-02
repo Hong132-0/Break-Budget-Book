@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:break_budget/main.dart';
+import 'package:break_budget/screens/survey_screen.dart';
 import 'package:break_budget/services/auth_service.dart';
 
 import 'fake_auth_service.dart';
@@ -59,7 +60,7 @@ void main() {
     expect(find.byType(NavigationBar), findsNothing);
   });
 
-  testWidgets('회원가입: 비밀번호 확인이 다르면 안내, 맞으면 가입 후 하단 탭 화면', (tester) async {
+  testWidgets('회원가입: 비밀번호 확인이 다르면 안내, 맞으면 가입 → 설문 → 하단 탭 화면', (tester) async {
     await tester.pumpWidget(const BreakBudgetApp());
     await tester.tap(find.text('계정이 없나요? 회원가입'));
     await tester.pumpAndSettle();
@@ -76,6 +77,15 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(fake.email, 'new@test.com');
+
+    // 가입하면 설문(F2)이 먼저 나오고, [시작하기]를 누르면 하단 탭 화면
+    expect(find.byType(SurveyScreen), findsOneWidget);
+    expect(find.byType(NavigationBar), findsNothing);
+    await tester.ensureVisible(find.text('시작하기'));
+    await tester.tap(find.text('시작하기'));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(SurveyScreen), findsNothing);
     expect(find.byType(NavigationBar), findsOneWidget);
   });
 

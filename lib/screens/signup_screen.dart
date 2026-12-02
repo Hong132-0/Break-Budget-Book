@@ -1,10 +1,11 @@
 import 'package:flutter/material.dart';
 
+import 'package:break_budget/screens/survey_screen.dart';
 import 'package:break_budget/services/auth_service.dart';
 import 'package:break_budget/widgets/email_field.dart';
 
 /// 회원가입 화면(F1). 이메일·비밀번호·비밀번호 확인을 받아 가입한다.
-/// 가입하면 Firebase가 바로 로그인시켜 주므로, 이 화면을 닫으면 하단 탭 화면이 보인다.
+/// 가입하면 Firebase가 바로 로그인시켜 주고, 가입 설문(F2) 화면으로 넘어간다.
 class SignupScreen extends StatefulWidget {
   const SignupScreen({super.key});
 
@@ -44,8 +45,12 @@ class _SignupScreenState extends State<SignupScreen> {
     if (!mounted) return;
 
     if (error == null) {
-      // 가입 성공 → 이 화면을 닫으면 맨 아래의 AuthGate가 하단 탭 화면을 보여준다.
-      Navigator.of(context).popUntil((route) => route.isFirst);
+      // 가입 성공 → 이 화면 대신 가입 설문(F2)을 띄운다.
+      // 맨 아래의 AuthGate는 이미 하단 탭 화면으로 바뀌어 있어서, 설문을 닫으면 홈이 보인다.
+      Navigator.of(context).pushAndRemoveUntil(
+        MaterialPageRoute(builder: (_) => const SurveyScreen()),
+        (route) => route.isFirst, // 맨 아래 화면(AuthGate)만 남기고 로그인·가입 화면은 치운다
+      );
       return;
     }
     setState(() {
