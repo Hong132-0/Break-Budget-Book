@@ -42,8 +42,16 @@ class SettingsService extends ChangeNotifier {
   /// 가입 설문에서 고른 취미 (읽기 전용)
   List<Hobby> get hobbies => List.unmodifiable(_hobbies);
 
-  /// 환산에 쓸 단위 목록 (읽기 전용). 알바 시간은 시급으로 따로 계산하므로 여기 없다.
+  /// 환산에 쓸 단위 전체 (읽기 전용). 알바 시간은 시급으로 따로 계산하므로 여기 없다.
   List<ConversionUnit> get units => List.unmodifiable(_units);
+
+  /// 생활 단위만 (배달·국밥·헬스장·직접 추가한 단위 등). 즉시 환산 카드의 메인.
+  List<ConversionUnit> get lifeUnits =>
+      _units.where((u) => !u.isGameCurrency).toList();
+
+  /// 게임 재화만 (F8). 즉시 환산 카드의 보조.
+  List<ConversionUnit> get gameCurrencies =>
+      _units.where((u) => u.isGameCurrency).toList();
 
   /// 로그인한 사람의 문서 [userDoc]와 연결한다. [email]은 설문 저장 때 문서에 같이 적는다.
   /// Firestore 내용이 바뀔 때마다 메모리 값을 새로 채운다.
@@ -137,11 +145,15 @@ class SettingsService extends ChangeNotifier {
     batch.commit().catchError(_logError);
   }
 
-  /// 단위를 하나 추가한다 (F7). 직접 추가한 단위는 취미와 연결되지 않아 개수로 보여준다.
+  /// 단위를 하나 추가한다. 직접 추가한 단위는 취미와 연결되지 않아 개수로 보여준다.
+  /// - 생활 단위(F7): 커피 / 잔 / 4,500원
+  /// - 게임 재화(F8): 롤 RP / 개 / 10,000원 / 1,380개 / isGameCurrency: true
   void addUnit({
     required String name,
     required String counter,
     required int price,
+    int quantity = 1,
+    bool isGameCurrency = false,
   }) {
     final unit = ConversionUnit(
       // id = 추가한 시각. 시각 순서 = 이름 순서라서, 추가한 순서대로 줄 세울 수 있다.
@@ -149,17 +161,19 @@ class SettingsService extends ChangeNotifier {
       name: name,
       counter: counter,
       price: price,
+      quantity: quantity,
+      isGameCurrency: isGameCurrency,
     );
     _units = [..._units, unit]; // 맨 뒤에 붙인다
     notifyListeners();
     _unitsCollection?.doc(unit.id).set(unit.toMap()).catchError(_logError);
   }
 
-  /// id가 [id]인 단위의 가격만 바꾼다 (F7).
-  void updateUnitPrice(String id, int price) {
+  /// id가 [id]인 단위의 가격(과 개수)만 바꾼다 (F7 가격 수정, F8 환율 수정).
+  void updateUnitPrice(String id, int price, {int? quantity}) {
     final index = _units.indexWhere((u) => u.id == id);
     if (index == -1) return; // 못 찾으면 아무것도 안 함
-    final updated = _units[index].withPrice(price);
+    final updated = _units[index].withPrice(price, newQuantity: quantity);
     _units = [..._units]..[index] = updated;
     notifyListeners();
     _unitsCollection?.doc(id).set(updated.toMap()).catchError(_logError);

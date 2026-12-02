@@ -23,7 +23,8 @@ String workTimeText(int amount, int hourlyWage) {
 }
 
 /// 금액을 환산 단위 하나로 바꾼 글자 (F4 즉시 환산 카드). 50,000원일 때 예:
-/// - 개수: 배달 1번 15,000원 → "배달 3.3번"
+/// - 개수: 배달 1번 15,000원 → "배달 3.3번" (지출 ÷ 가격 × 개수)
+///         롤 RP 10,000원에 1,380개 → "롤 RP 6,900개" (게임 재화, F8)
 /// - 일:   헬스장 한 달 300,000원 → "헬스장 5일 치" (지출 ÷ 한 달 가격 × 30)
 /// - 비율: 옷 한 달 100,000원 → "옷 한 달 예산의 50%" (지출 ÷ 한 달 금액 × 100)
 String unitText(int amount, ConversionUnit unit) {
@@ -31,7 +32,8 @@ String unitText(int amount, ConversionUnit unit) {
 
   final name = unit.name;
   return switch (unit.display) {
-    UnitDisplay.count => '$name ${oneDecimalText(amount, unit.price)}${unit.counter}',
+    UnitDisplay.count =>
+      '$name ${oneDecimalText(amount * unit.quantity, unit.price)}${unit.counter}',
     UnitDisplay.days => '$name ${oneDecimalText(amount * 30, unit.price)}일 치',
     UnitDisplay.percent =>
       '$name 한 달 예산의 ${oneDecimalText(amount * 100, unit.price)}%',

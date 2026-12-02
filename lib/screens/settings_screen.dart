@@ -55,12 +55,44 @@ class SettingsScreen extends StatelessWidget {
     }
   }
 
+  /// [게임 재화 추가]를 누르면: 추가 창 → 저장하면 게임 구역 맨 뒤에 추가한다 (F8).
+  Future<void> _addGameCurrency(BuildContext context) async {
+    final result = await showDialog<_GameRate>(
+      context: context,
+      builder: (_) => const _GameCurrencyDialog(),
+    );
+    if (result != null) {
+      settingsService.addUnit(
+        name: result.name,
+        counter: '개',
+        price: result.price,
+        quantity: result.quantity,
+        isGameCurrency: true,
+      );
+    }
+  }
+
+  /// 게임 재화 줄을 누르면: 환율 수정 창(이름은 그대로) → 저장하면 원·개수를 바꾼다 (F8).
+  Future<void> _editGameRate(BuildContext context, ConversionUnit game) async {
+    final result = await showDialog<_GameRate>(
+      context: context,
+      builder: (_) => _GameCurrencyDialog(editing: game),
+    );
+    if (result != null) {
+      settingsService.updateUnitPrice(
+        game.id,
+        result.price,
+        quantity: result.quantity,
+      );
+    }
+  }
+
   /// 휴지통을 누르면: 한 번 더 물어보고 삭제한다.
   Future<void> _deleteUnit(BuildContext context, ConversionUnit unit) async {
     final ok = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('이 단위를 삭제할까요?'),
+        title: Text(unit.isGameCurrency ? '이 게임 재화를 삭제할까요?' : '이 단위를 삭제할까요?'),
         content: Text(unit.label),
         actions: [
           TextButton(
@@ -108,9 +140,9 @@ class SettingsScreen extends StatelessWidget {
 
               // 2. 환산 단위 (누르면 가격 수정, 휴지통은 삭제)
               const _SectionTitle('환산 단위'),
-              if (settingsService.units.isEmpty)
+              if (settingsService.lifeUnits.isEmpty)
                 ListTile(title: Text('아직 환산 단위가 없어요', style: gray)),
-              for (final unit in settingsService.units)
+              for (final unit in settingsService.lifeUnits)
                 ListTile(
                   leading: const Icon(Icons.swap_horiz),
                   title: Text(unit.label),
@@ -133,11 +165,28 @@ class SettingsScreen extends StatelessWidget {
               ),
               const Divider(),
 
-              // 3. 게임 (F8 게임 재화, F9 과금 한도가 들어갈 자리)
+              // 3. 게임: 게임 재화(F8, 누르면 환율 수정) + 과금 한도(F9 자리)
               const _SectionTitle('게임'),
+              for (final game in settingsService.gameCurrencies)
+                ListTile(
+                  leading: const Icon(Icons.diamond_outlined),
+                  title: Text(game.label),
+                  subtitle: const Text('게임 재화'),
+                  onTap: () => _editGameRate(context, game),
+                  trailing: IconButton(
+                    icon: const Icon(Icons.delete_outline),
+                    tooltip: '삭제',
+                    onPressed: () => _deleteUnit(context, game),
+                  ),
+                ),
+              ListTile(
+                leading: const Icon(Icons.add),
+                title: const Text('게임 재화 추가'),
+                onTap: () => _addGameCurrency(context),
+              ),
               ListTile(
                 leading: const Icon(Icons.sports_esports),
-                title: const Text('게임 재화 · 과금 한도'),
+                title: const Text('게임 과금 한도'),
                 subtitle: Text('준비 중', style: gray),
               ),
               const Divider(),
@@ -320,6 +369,111 @@ class _AddUnitDialogState extends State<_AddUnitDialog> {
                 label: '가격 (1개당)',
                 validator: (value) =>
                     validateWon(value, emptyMessage: '가격을 입력해 주세요'),
+              ),
+            ],
+          ),
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: const Text('취소'),
+        ),
+        TextButton(onPressed: _save, child: const Text('저장')),
+      ],
+    );
+  }
+}
+
+/// 게임 재화 창에서 받은 값: 이름, [price]원에 [quantity]개
+typedef _GameRate = ({String name, int price, int quantity});
+
+/// 게임 재화 추가·환율 수정 창 (F8). 게임 상점에 적힌 대로 "10,000원 = 1,380개"처럼 넣는다.
+/// [editing]을 주면 환율 수정 창: 이름 칸 없이 원·개수만 고친다.
+class _GameCurrencyDialog extends StatefulWidget {
+  const _GameCurrencyDialog({this.editing});
+
+  /// 환율을 고칠 게임 재화. null이면 새로 추가.
+  final ConversionUnit? editing;
+
+  @override
+  State<_GameCurrencyDialog> createState() => _GameCurrencyDialogState();
+}
+
+class _GameCurrencyDialogState extends State<_GameCurrencyDialog> {
+  final _formKey = GlobalKey<FormState>();
+  final _nameController = TextEditingController();
+  late final _priceController = TextEditingController(
+    text: widget.editing?.price.toString() ?? '',
+  );
+  late final _quantityController = TextEditingController(
+    text: widget.editing?.quantity.toString() ?? '',
+  );
+
+  bool get _isEdit => widget.editing != null;
+
+  @override
+  void dispose() {
+    _nameController.dispose();
+    _priceController.dispose();
+    _quantityController.dispose();
+    super.dispose();
+  }
+
+  void _save() {
+    if (!_formKey.currentState!.validate()) return;
+    final _GameRate result = (
+      name: _isEdit ? widget.editing!.name : _nameController.text.trim(),
+      price: int.parse(_priceController.text),
+      quantity: int.parse(_quantityController.text),
+    );
+    Navigator.of(context).pop(result);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: Text(_isEdit ? '${widget.editing!.name} 환율 수정' : '게임 재화 추가'),
+      content: Form(
+        key: _formKey,
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min, // 창 높이를 내용만큼만
+            children: [
+              // 새로 추가할 때만 이름 칸
+              if (!_isEdit) ...[
+                TextFormField(
+                  controller: _nameController,
+                  decoration: const InputDecoration(
+                    labelText: '이름',
+                    hintText: '예: 롤 RP',
+                    border: OutlineInputBorder(),
+                  ),
+                  inputFormatters: [LengthLimitingTextInputFormatter(10)],
+                  validator: (value) => (value == null || value.trim().isEmpty)
+                      ? '이름을 입력해 주세요'
+                      : null,
+                ),
+                const SizedBox(height: 12),
+              ],
+              // 환율: [금액]원 = [받는 개수]개
+              AmountField(
+                controller: _priceController,
+                label: '금액',
+                helperText: '게임 상점에 적힌 대로 (예: 10,000원에 1,380개)',
+                validator: (value) =>
+                    validateWon(value, emptyMessage: '금액을 입력해 주세요'),
+              ),
+              const SizedBox(height: 12),
+              AmountField(
+                controller: _quantityController,
+                label: '받는 개수',
+                suffixText: '개',
+                validator: (value) {
+                  if (value == null || value.isEmpty) return '개수를 입력해 주세요';
+                  if (int.parse(value) == 0) return '1개 이상 입력해 주세요';
+                  return null;
+                },
               ),
             ],
           ),

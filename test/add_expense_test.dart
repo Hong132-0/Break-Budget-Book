@@ -152,6 +152,24 @@ void main() {
     expect(expenseService.expenses.length, before);
   });
 
+  testWidgets('게임 재화가 있으면 환산 카드 맨 아래에 보조 줄로 나온다 (F8)', (tester) async {
+    settingsService.saveSurvey(hourlyWage: 10320, hobbies: {Hobby.delivery});
+    settingsService.addUnit(
+      name: '롤 RP',
+      counter: '개',
+      price: 10000,
+      quantity: 1380,
+      isGameCurrency: true,
+    );
+    await tester.pumpWidget(const MaterialApp(home: AddExpenseScreen()));
+
+    await tester.enterText(find.byType(TextFormField).first, '50000');
+    await tester.pump();
+    expect(find.text('· 배달 3.3번'), findsOneWidget); // 생활 단위는 메인 줄
+    expect(find.text('게임 재화로는 롤 RP 6,900개'), findsOneWidget); // 게임 재화는 보조 줄
+    expect(find.text('· 롤 RP 6,900개'), findsNothing); // 메인 줄에는 안 나온다
+  });
+
   testWidgets('수정 화면에서는 원래 금액으로 환산 카드가 바로 보인다', (tester) async {
     final old = Expense(
       id: 'old',

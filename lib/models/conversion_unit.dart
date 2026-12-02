@@ -1,7 +1,7 @@
 import 'package:break_budget/models/expense.dart';
 import 'package:break_budget/models/hobby.dart';
 
-/// 환산 단위 하나 (예: "배달 1번 15,000원").
+/// 환산 단위 하나 (예: "배달 1번 15,000원", 게임 재화 "롤 RP 1,380개 10,000원").
 /// Firestore의 users/{uid}/units 문서 하나와 같은 모양이다.
 class ConversionUnit {
   const ConversionUnit({
@@ -9,6 +9,7 @@ class ConversionUnit {
     required this.name,
     required this.counter,
     required this.price,
+    this.quantity = 1,
     this.hobby,
     this.isGameCurrency = false,
   });
@@ -23,8 +24,12 @@ class ConversionUnit {
   /// 단위를 세는 말 (예: "번")
   final String counter;
 
-  /// 단위 1개의 가격 (원)
+  /// [quantity]개의 가격 (원). 생활 단위는 1개의 가격이다.
   final int price;
+
+  /// [price]원에 몇 개인지. 생활 단위는 1, 게임 재화는 묶음 개수 (F8).
+  /// 예: 롤 RP 10,000원에 1,380개 → price 10000, quantity 1380
+  final int quantity;
 
   /// 이 단위를 추천하게 만든 취미. 사용자가 직접 추가한 단위(F7)는 null.
   final Hobby? hobby;
@@ -32,18 +37,21 @@ class ConversionUnit {
   /// 게임 재화 단위인지 (F8)
   final bool isGameCurrency;
 
-  /// 화면에 보여줄 글자. 예: "배달 1번 15,000원"
-  String get label => '$name 1$counter ${formatWon(price)}';
+  /// 화면에 보여줄 글자. 예: "배달 1번 15,000원", "롤 RP 1,380개 10,000원"
+  String get label =>
+      '$name ${withComma(quantity)}$counter ${formatWon(price)}';
 
   /// 환산값을 보여주는 방식. 취미와 연결 안 된 단위(F7에서 직접 추가)는 개수로.
   UnitDisplay get display => hobby?.display ?? UnitDisplay.count;
 
-  /// 가격만 바꾼 새 단위 (F7 가격 수정). 이름·세는 말·취미 연결은 그대로.
-  ConversionUnit withPrice(int newPrice) => ConversionUnit(
+  /// 가격(과 개수)만 바꾼 새 단위 (F7 가격 수정, F8 환율 수정).
+  /// 이름·세는 말·취미 연결은 그대로. [newQuantity]를 안 주면 개수도 그대로.
+  ConversionUnit withPrice(int newPrice, {int? newQuantity}) => ConversionUnit(
     id: id,
     name: name,
     counter: counter,
     price: newPrice,
+    quantity: newQuantity ?? quantity,
     hobby: hobby,
     isGameCurrency: isGameCurrency,
   );
@@ -53,6 +61,7 @@ class ConversionUnit {
     'name': name,
     'counter': counter,
     'price': price,
+    'quantity': quantity,
     'hobby': hobby?.name, // 예: Hobby.delivery → "delivery", 없으면 null
     'isGameCurrency': isGameCurrency,
   };
@@ -65,6 +74,7 @@ class ConversionUnit {
       name: map['name'] as String,
       counter: map['counter'] as String? ?? '',
       price: map['price'] as int,
+      quantity: map['quantity'] as int? ?? 1, // F8 전에 저장된 단위는 칸이 없으니 1
       hobby: hobbyName == null ? null : Hobby.values.byName(hobbyName),
       isGameCurrency: map['isGameCurrency'] as bool? ?? false,
     );

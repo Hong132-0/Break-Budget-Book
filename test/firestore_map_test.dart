@@ -40,6 +40,7 @@ void main() {
       'name': '헬스장',
       'counter': '달',
       'price': 80000,
+      'quantity': 1, // 생활 단위는 1개 가격
       'hobby': 'exercise',
       'isGameCurrency': false,
     });
@@ -61,6 +62,21 @@ void main() {
     expect(custom.id, '1764000000000000');
     expect(custom.hobby, isNull);
     expect(custom.isGameCurrency, isFalse);
+    expect(custom.quantity, 1); // F8 전에 저장돼서 quantity 칸이 없으면 1
+
+    // 게임 재화(F8): 10,000원에 1,380개
+    const rp = ConversionUnit(
+      id: 'rp',
+      name: '롤 RP',
+      counter: '개',
+      price: 10000,
+      quantity: 1380,
+      isGameCurrency: true,
+    );
+    final rpBack = ConversionUnit.fromMap('rp', rp.toMap());
+    expect(rpBack.quantity, 1380);
+    expect(rpBack.isGameCurrency, isTrue);
+    expect(rpBack.label, '롤 RP 1,380개 10,000원');
   });
 
   test('로그아웃(연결 끊기)하면 지출과 설정이 처음 상태로 돌아간다', () {

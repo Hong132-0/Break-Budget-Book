@@ -47,4 +47,18 @@ void main() {
     );
     expect(unitText(10000, coffee), '커피 2.2잔');
   });
+
+  test('게임 재화는 묶음 환율로 계산한다 (F8: 10,000원 = 1,380개)', () {
+    const rp = ConversionUnit(
+      id: 'rp',
+      name: '롤 RP',
+      counter: '개',
+      price: 10000,
+      quantity: 1380,
+      isGameCurrency: true,
+    );
+    expect(unitText(50000, rp), '롤 RP 6,900개'); // 50,000 ÷ 10,000 × 1,380
+    expect(unitText(12000, rp), '롤 RP 1,656개');
+    expect(unitText(1000, rp), '롤 RP 138개');
+  });
 }

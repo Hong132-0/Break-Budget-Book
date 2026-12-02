@@ -113,4 +113,48 @@ void main() {
     expect(find.text('배달 1번 15,000원'), findsNothing);
     expect(settingsService.units.map((u) => u.name), ['헬스장']);
   });
+
+  testWidgets('게임 재화: 추가하면 게임 구역에만 나오고, 누르면 환율 수정, 휴지통으로 삭제 (F8)', (
+    tester,
+  ) async {
+    await openSettings(tester);
+
+    // 추가: 빈칸이면 안내
+    await tapText(tester, '게임 재화 추가');
+    await tapText(tester, '저장');
+    expect(find.text('이름을 입력해 주세요'), findsOneWidget);
+    expect(find.text('금액을 입력해 주세요'), findsOneWidget);
+    expect(find.text('개수를 입력해 주세요'), findsOneWidget);
+
+    await fillDialog(tester, '이름', '롤 RP');
+    await fillDialog(tester, '금액', '10000');
+    await fillDialog(tester, '받는 개수', '1380');
+    await tapText(tester, '저장');
+
+    expect(find.text('롤 RP 1,380개 10,000원'), findsOneWidget);
+    expect(settingsService.gameCurrencies.single.quantity, 1380);
+    // 생활 단위(환산 단위 구역)는 그대로 2개
+    expect(settingsService.lifeUnits.map((u) => u.name), ['헬스장', '배달']);
+
+    // 누르면 환율 수정 (이름 칸은 없음)
+    await tapText(tester, '롤 RP 1,380개 10,000원');
+    expect(find.text('롤 RP 환율 수정'), findsOneWidget);
+    await fillDialog(tester, '금액', '33000');
+    await fillDialog(tester, '받는 개수', '4600');
+    await tapText(tester, '저장');
+    expect(find.text('롤 RP 4,600개 33,000원'), findsOneWidget);
+
+    // 휴지통 → "이 게임 재화를 삭제할까요?" → 삭제
+    final trash = find.descendant(
+      of: find.widgetWithText(ListTile, '롤 RP 4,600개 33,000원'),
+      matching: find.byIcon(Icons.delete_outline),
+    );
+    await tester.ensureVisible(trash);
+    await tester.tap(trash);
+    await tester.pumpAndSettle();
+    expect(find.text('이 게임 재화를 삭제할까요?'), findsOneWidget);
+    await tester.tap(find.widgetWithText(TextButton, '삭제'));
+    await tester.pumpAndSettle();
+    expect(settingsService.gameCurrencies, isEmpty);
+  });
 }
