@@ -24,7 +24,7 @@ class BreakBudgetApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: 'Break_Budget', // 앱 이름은 미정 → 정해지면 바꾸기
+      title: '체감 영수증', // 앱 이름 (PRD v0.13에서 확정)
       debugShowCheckedModeBanner: false, // 오른쪽 위 DEBUG 띠 숨기기
       theme: ThemeData(
         // 임시 색. 중간발표 목업 색이 정해지면 seedColor만 바꾸면 된다.

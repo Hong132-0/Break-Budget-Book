@@ -1,6 +1,6 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <application
-        android:label="break_budget"
+        android:label="체감 영수증"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">
         <activity
