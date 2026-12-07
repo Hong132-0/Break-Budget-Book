@@ -1,11 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
-import 'package:break_budget/models/conversion.dart';
 import 'package:break_budget/models/expense.dart';
 import 'package:break_budget/services/expense_service.dart';
 import 'package:break_budget/services/settings_service.dart';
-import 'package:break_budget/widgets/conversion_card.dart';
+import 'package:break_budget/widgets/conversion_summary.dart';
+import 'package:break_budget/widgets/receipt_card.dart';
 
 /// 지출 입력 화면(F3). 금액·카테고리·날짜·메모를 받아 지출을 저장한다.
 /// [expense]를 넘기면 "수정 화면"이 된다(F5 내역에서 한 줄을 눌렀을 때). 수정 화면에서는 삭제도 할 수 있다.
@@ -272,7 +272,7 @@ class _AddExpenseScreenState extends State<AddExpenseScreen> {
               if (amount > 0)
                 Padding(
                   padding: const EdgeInsets.only(top: 12),
-                  child: ConversionCard(amount: amount),
+                  child: ReceiptCard(amount: amount),
                 ),
               const SizedBox(height: 24),
 
@@ -393,9 +393,10 @@ class _LimitWarningCard extends StatelessWidget {
               ],
             ),
             const SizedBox(height: 6),
-            Text(
-              '넘는 ${formatWon(over)}이면 '
-              '${conversionSummary(over, settingsService.hourlyWage, settingsService.lifeUnits)}',
+            // 항목 단위로 줄바꿈되는 환산 줄 (단어 중간에서 끊기지 않게)
+            ConversionSummary(
+              prefix: '넘는 ${formatWon(over)}이면',
+              amount: over,
               style: theme.textTheme.bodyMedium?.copyWith(color: textColor),
             ),
           ],

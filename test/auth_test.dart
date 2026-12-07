@@ -29,6 +29,7 @@ void main() {
     await tester.pumpWidget(const BreakBudgetApp());
 
     expect(find.byType(NavigationBar), findsNothing);
+    expect(find.text('체감 영수증'), findsOneWidget); // 로그인 화면에 앱 이름이 보인다
     await tester.tap(find.widgetWithText(FilledButton, '로그인'));
     await tester.pump();
 

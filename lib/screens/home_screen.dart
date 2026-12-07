@@ -5,6 +5,7 @@ import 'package:break_budget/models/expense.dart';
 import 'package:break_budget/screens/add_expense_screen.dart';
 import 'package:break_budget/services/expense_service.dart';
 import 'package:break_budget/services/settings_service.dart';
+import 'package:break_budget/widgets/conversion_summary.dart';
 import 'package:break_budget/widgets/expense_tile.dart';
 
 /// 홈 탭 화면(F6). 이번 달 총액·알바 환산, 게임 과금 한도 막대, 최근 지출 3건을 보여준다.
@@ -208,8 +209,10 @@ class _GameLimitCard extends StatelessWidget {
               // 넘었을 때만: 넘은 돈의 환산 (F9, 게임 재화는 빼고 생활 단위만)
               if (spent > limit) ...[
                 const SizedBox(height: 4),
-                Text(
-                  '넘은 돈이면 ${conversionSummary(spent - limit, settingsService.hourlyWage, settingsService.lifeUnits)}',
+                // 항목 단위로 줄바꿈되는 환산 줄 (단어 중간에서 끊기지 않게)
+                ConversionSummary(
+                  prefix: '넘은 돈이면',
+                  amount: spent - limit,
                   style: theme.textTheme.bodySmall?.copyWith(
                     color: colors.error,
                   ),

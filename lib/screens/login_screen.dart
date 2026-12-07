@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import 'package:break_budget/models/app_info.dart';
 import 'package:break_budget/screens/signup_screen.dart';
 import 'package:break_budget/services/auth_service.dart';
 import 'package:break_budget/widgets/email_field.dart';
@@ -66,15 +67,16 @@ class _LoginScreenState extends State<LoginScreen> {
                 children: [
                   Icon(Icons.savings, size: 64, color: theme.colorScheme.primary),
                   const SizedBox(height: 16),
+                  // 앱 이름과 한 줄 소개 (models/app_info.dart)
                   Text(
-                    '로그인',
+                    appName,
                     textAlign: TextAlign.center,
                     style: theme.textTheme.headlineMedium
                         ?.copyWith(fontWeight: FontWeight.bold),
                   ),
                   const SizedBox(height: 8),
                   Text(
-                    '참으라고 하지 않고, 체감하게 만든다',
+                    appSlogan,
                     textAlign: TextAlign.center,
                     style: theme.textTheme.bodyMedium
                         ?.copyWith(color: theme.colorScheme.onSurfaceVariant),

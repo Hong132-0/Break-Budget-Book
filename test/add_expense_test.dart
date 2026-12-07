@@ -6,6 +6,7 @@ import 'package:break_budget/models/hobby.dart';
 import 'package:break_budget/screens/add_expense_screen.dart';
 import 'package:break_budget/services/expense_service.dart';
 import 'package:break_budget/services/settings_service.dart';
+import 'package:break_budget/widgets/receipt_card.dart';
 
 void main() {
   // 테스트마다 설정(시급·단위)을 처음 상태로 되돌린다.
@@ -21,6 +22,11 @@ void main() {
     );
     await tester.pump();
   }
+
+  // 영수증 모양 환산 카드(ReceiptCard) 안에 [text]가 있는지 찾는다.
+  // 카테고리 칩에도 "배달"이 있어서, 카드 안으로 범위를 좁힌다.
+  Finder inReceipt(String text) =>
+      find.descendant(of: find.byType(ReceiptCard), matching: find.text(text));
 
   // [저장] 버튼을 누른다 (화면 아래에 있으면 먼저 스크롤해서 보이게)
   Future<void> tapSave(WidgetTester tester) async {
@@ -83,9 +89,13 @@ void main() {
     await tester.enterText(find.byType(TextFormField).first, '50000');
     await tester.pump();
     expect(find.text('이 돈이면…'), findsOneWidget);
-    expect(find.text('알바 약 4시간 51분'), findsOneWidget);
-    expect(find.text('· 헬스장 5일 치'), findsOneWidget);
-    expect(find.text('· 배달 3.3번'), findsOneWidget);
+    // 영수증 줄: 이름은 왼쪽, 값은 오른쪽
+    expect(inReceipt('알바'), findsOneWidget);
+    expect(inReceipt('약 4시간 51분'), findsOneWidget);
+    expect(inReceipt('헬스장'), findsOneWidget);
+    expect(inReceipt('5일 치'), findsOneWidget);
+    expect(inReceipt('배달'), findsOneWidget);
+    expect(inReceipt('3.3번'), findsOneWidget);
 
     await tester.enterText(find.byType(TextFormField).first, '');
     await tester.pump();
@@ -100,7 +110,7 @@ void main() {
     await tapUnit(tester, '만');
     expect(find.text('만원'), findsOneWidget); // 칸 오른쪽이 "만원"으로
     expect(find.text('= 50,000원'), findsOneWidget);
-    expect(find.text('알바 약 4시간 51분'), findsOneWidget); // 환산 카드도 50,000원 기준
+    expect(inReceipt('약 4시간 51분'), findsOneWidget); // 환산 카드도 50,000원 기준
 
     await tapUnit(tester, '천');
     expect(find.text('= 5,000원'), findsOneWidget);
@@ -165,9 +175,16 @@ void main() {
 
     await tester.enterText(find.byType(TextFormField).first, '50000');
     await tester.pump();
-    expect(find.text('· 배달 3.3번'), findsOneWidget); // 생활 단위는 메인 줄
-    expect(find.text('게임 재화로는 롤 RP 6,900개'), findsOneWidget); // 게임 재화는 보조 줄
-    expect(find.text('· 롤 RP 6,900개'), findsNothing); // 메인 줄에는 안 나온다
+    expect(inReceipt('배달'), findsOneWidget); // 생활 단위는 메인 줄
+    expect(inReceipt('3.3번'), findsOneWidget);
+    // 게임 재화는 점선 아래 보조 줄: 이름 앞에 "게임 재화 ·"가 붙는다
+    expect(inReceipt('게임 재화 · 롤 RP'), findsOneWidget);
+    expect(inReceipt('6,900개'), findsOneWidget);
+    // 보조 줄은 생활 단위 줄보다 아래에 있다
+    expect(
+      tester.getTopLeft(inReceipt('게임 재화 · 롤 RP')).dy,
+      greaterThan(tester.getTopLeft(inReceipt('배달')).dy),
+    );
   });
 
   testWidgets('수정 화면에서는 원래 금액으로 환산 카드가 바로 보인다', (tester) async {
@@ -180,7 +197,7 @@ void main() {
     );
     await tester.pumpWidget(MaterialApp(home: AddExpenseScreen(expense: old)));
 
-    expect(find.text('알바 약 1시간'), findsOneWidget); // 10,320원 = 시급 1시간
+    expect(inReceipt('약 1시간'), findsOneWidget); // 10,320원 = 시급 1시간
   });
 
   group('게임 과금 한도 경고 (F9)', () {
@@ -207,7 +224,9 @@ void main() {
       await tester.pump();
       // 45,000 + 10,000 - 50,000 = 5,000원 넘음 (5,000 ÷ 10,320 × 60 ≈ 29분)
       expect(find.text('이번 달 게임 과금 한도를 5,000원 넘어요'), findsOneWidget);
-      expect(find.text('넘는 5,000원이면 알바 약 29분'), findsOneWidget);
+      // 환산 줄은 항목마다 따로 그린다 (단어 중간에서 줄이 바뀌지 않게)
+      expect(find.text('넘는 5,000원이면'), findsOneWidget);
+      expect(find.text('알바 약 29분'), findsOneWidget);
 
       await tester.tap(find.text('식비'));
       await tester.pump();

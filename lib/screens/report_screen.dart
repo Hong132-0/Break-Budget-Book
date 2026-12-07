@@ -6,8 +6,8 @@ import 'package:break_budget/models/expense.dart';
 import 'package:break_budget/services/expense_service.dart';
 import 'package:break_budget/services/settings_service.dart';
 import 'package:break_budget/widgets/category_style.dart';
-import 'package:break_budget/widgets/conversion_card.dart';
 import 'package:break_budget/widgets/month_selector.dart';
+import 'package:break_budget/widgets/receipt_card.dart';
 
 /// 리포트 탭 화면(F10). 한 달 지출을 카테고리별 원그래프 + 목록과 월간 환산으로 보여준다.
 class ReportScreen extends StatefulWidget {
@@ -89,7 +89,7 @@ class _ReportScreenState extends State<ReportScreen> {
                   const SizedBox(height: 12),
 
                   // 3. 월간 환산 리포트 (F4 즉시 환산 카드 재사용)
-                  ConversionCard(
+                  ReceiptCard(
                     amount: total,
                     title: '${_month.month}월에 쓴 돈이면…',
                   ),

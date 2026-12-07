@@ -27,16 +27,20 @@ String workTimeText(int amount, int hourlyWage) {
 ///         롤 RP 10,000원에 1,380개 → "롤 RP 6,900개" (게임 재화, F8)
 /// - 일:   헬스장 한 달 300,000원 → "헬스장 5일 치" (지출 ÷ 한 달 가격 × 30)
 /// - 비율: 옷 한 달 100,000원 → "옷 한 달 예산의 50%" (지출 ÷ 한 달 금액 × 100)
-String unitText(int amount, ConversionUnit unit) {
-  if (unit.price <= 0) return '${unit.name} -'; // 가격이 0이면 나눌 수 없다
+String unitText(int amount, ConversionUnit unit) =>
+    '${unit.name} ${unitValueText(amount, unit)}';
 
-  final name = unit.name;
+/// 위 글자에서 단위 이름을 뺀 값 부분만. 예: "3.3번", "5일 치", "한 달 예산의 50%"
+/// 영수증 모양 카드처럼 이름(왼쪽)과 값(오른쪽)을 따로 놓을 때 쓴다.
+String unitValueText(int amount, ConversionUnit unit) {
+  if (unit.price <= 0) return '-'; // 가격이 0이면 나눌 수 없다
+
   return switch (unit.display) {
     UnitDisplay.count =>
-      '$name ${oneDecimalText(amount * unit.quantity, unit.price)}${unit.counter}',
-    UnitDisplay.days => '$name ${oneDecimalText(amount * 30, unit.price)}일 치',
+      '${oneDecimalText(amount * unit.quantity, unit.price)}${unit.counter}',
+    UnitDisplay.days => '${oneDecimalText(amount * 30, unit.price)}일 치',
     UnitDisplay.percent =>
-      '$name 한 달 예산의 ${oneDecimalText(amount * 100, unit.price)}%',
+      '한 달 예산의 ${oneDecimalText(amount * 100, unit.price)}%',
   };
 }
 
@@ -47,10 +51,18 @@ String conversionSummary(
   int amount,
   int hourlyWage,
   List<ConversionUnit> lifeUnits,
+) => conversionItems(amount, hourlyWage, lifeUnits).join(' · ');
+
+/// 위 한 줄을 항목별로 나눈 목록. 예: ["알바 약 1시간 10분", "배달 0.8번"]
+/// 화면에서는 항목마다 따로 그려서, 줄이 바뀌더라도 항목 사이에서만 바뀌게 한다 (ConversionSummary 위젯).
+List<String> conversionItems(
+  int amount,
+  int hourlyWage,
+  List<ConversionUnit> lifeUnits,
 ) => [
   '알바 약 ${workTimeText(amount, hourlyWage)}',
   for (final unit in lifeUnits) unitText(amount, unit),
-].join(' · ');
+];
 
 /// 나눗셈 결과를 소수점 한 자리 글자로 바꾼다 (둘째 자리에서 반올림, 끝의 .0은 뗀다).
 /// 예: 50000 ÷ 15000 = 3.333… → "3.3", 50000 ÷ 10000 = 5 → "5", 큰 수는 "1,000"처럼 쉼표

@@ -69,7 +69,7 @@ void main() {
 
     // 월간 환산 (300,000 ÷ 10,320 × 60 ≈ 1,744분 = 29시간 4분)
     expect(find.text('$thisMonth월에 쓴 돈이면…'), findsOneWidget);
-    expect(find.text('알바 약 29시간 4분'), findsOneWidget);
+    expect(find.text('약 29시간 4분'), findsOneWidget); // 영수증 카드의 알바 줄 값
   });
 
   testWidgets('지출이 없는 달로 가면 안내가 나오고, 다시 이번 달로 오면 리포트', (tester) async {
