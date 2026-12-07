@@ -16,6 +16,19 @@ class ExpenseService extends ChangeNotifier {
   // Firestore 구독(바뀔 때마다 알려 달라는 신청). 끊을 때 쓴다.
   StreamSubscription<QuerySnapshot<Map<String, dynamic>>>? _subscription;
 
+  // 연결한 뒤 Firestore에서 첫 목록이 도착하기 전이면 true.
+  bool _loading = false;
+
+  /// 불러오는 중인지. true인 동안 화면은 "0원" 대신 로딩 표시를 보여준다 (main_screen.dart).
+  bool get isLoading => _loading;
+
+  /// 테스트에서 "불러오는 중" 상태를 흉내 낼 때만 쓴다.
+  @visibleForTesting
+  set loadingForTest(bool value) {
+    _loading = value;
+    notifyListeners();
+  }
+
   /// 저장된 지출 목록. 밖에서 함부로 바꾸지 못하게 읽기 전용으로 준다.
   List<Expense> get expenses => List.unmodifiable(_expenses);
 
@@ -25,14 +38,24 @@ class ExpenseService extends ChangeNotifier {
     disconnect(); // 혹시 이전 연결이 남아 있으면 먼저 끊기
     final collection = userDoc.collection('expenses');
     _collection = collection;
-    _subscription = collection.snapshots().listen((snapshot) {
-      _expenses
-        ..clear()
-        ..addAll(
-          snapshot.docs.map((doc) => Expense.fromMap(doc.id, doc.data())),
-        );
-      notifyListeners();
-    }, onError: (Object e) => debugPrint('지출 불러오기 실패: $e'));
+    _loading = true; // 첫 목록이 도착할 때까지 "불러오는 중"
+    notifyListeners();
+    _subscription = collection.snapshots().listen(
+      (snapshot) {
+        _expenses
+          ..clear()
+          ..addAll(
+            snapshot.docs.map((doc) => Expense.fromMap(doc.id, doc.data())),
+          );
+        _loading = false; // 도착했으니 로딩 끝
+        notifyListeners();
+      },
+      onError: (Object e) {
+        debugPrint('지출 불러오기 실패: $e');
+        _loading = false; // 실패해도 로딩 표시가 계속 돌지는 않게
+        notifyListeners();
+      },
+    );
   }
 
   /// 연결을 끊고 메모리 목록을 비운다 (로그아웃할 때).
@@ -40,6 +63,7 @@ class ExpenseService extends ChangeNotifier {
     _subscription?.cancel();
     _subscription = null;
     _collection = null;
+    _loading = false;
     _expenses.clear();
     notifyListeners();
   }

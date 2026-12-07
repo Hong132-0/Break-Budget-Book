@@ -26,6 +26,14 @@ class SettingsService extends ChangeNotifier {
   StreamSubscription<DocumentSnapshot<Map<String, dynamic>>>? _userSubscription;
   StreamSubscription<QuerySnapshot<Map<String, dynamic>>>? _unitsSubscription;
 
+  // 연결한 뒤 Firestore에서 첫 값이 도착했는지 (설정 문서, 단위 목록 따로)
+  bool _userLoaded = false;
+  bool _unitsLoaded = false;
+
+  /// 불러오는 중인지: 연결은 했는데 설정 문서나 단위 목록이 아직 안 온 상태.
+  /// 연결 전(로그아웃, 테스트)에는 항상 false.
+  bool get isLoading => _userDoc != null && !(_userLoaded && _unitsLoaded);
+
   /// 알바 시급 (원)
   int get hourlyWage => _hourlyWage;
   set hourlyWage(int value) {
@@ -81,37 +89,57 @@ class SettingsService extends ChangeNotifier {
     disconnect(); // 혹시 이전 연결이 남아 있으면 먼저 끊기
     _userDoc = userDoc;
     _email = email;
+    _userLoaded = false; // 둘 다 도착할 때까지 "불러오는 중"
+    _unitsLoaded = false;
+    notifyListeners();
 
-    // 1) users/{uid} 문서: 시급, 한도, 취미
-    _userSubscription = userDoc.snapshots().listen((snapshot) {
-      // 문서가 아직 없으면(설문 전) 빈 내용 → 모두 기본값
-      final data = snapshot.data() ?? {};
-      _hourlyWage = data['hourlyWage'] as int? ?? defaultHourlyWage;
-      _gameMonthlyLimit = data['gameMonthlyLimit'] as int?;
-      // asNameMap(): {"deepPurple": AppThemeColor.deepPurple, …} — 이름으로 값을 찾는다
-      _themeColor =
-          AppThemeColor.values.asNameMap()[data['themeColor']] ??
-          AppThemeColor.deepPurple;
-      _themeMode =
-          ThemeMode.values.asNameMap()[data['themeMode']] ?? ThemeMode.light;
-      final names = data['hobbies'] as List<dynamic>? ?? [];
-      _hobbies = [
-        for (final name in names) Hobby.values.byName(name as String),
-      ];
-      notifyListeners();
-    }, onError: (Object e) => debugPrint('설정 불러오기 실패: $e'));
+    // 1) users/{uid} 문서: 시급, 한도, 취미, 테마
+    _userSubscription = userDoc.snapshots().listen(
+      (snapshot) {
+        // 문서가 아직 없으면(설문 전) 빈 내용 → 모두 기본값
+        final data = snapshot.data() ?? {};
+        _hourlyWage = data['hourlyWage'] as int? ?? defaultHourlyWage;
+        _gameMonthlyLimit = data['gameMonthlyLimit'] as int?;
+        // asNameMap(): {"deepPurple": AppThemeColor.deepPurple, …} — 이름으로 값을 찾는다
+        _themeColor =
+            AppThemeColor.values.asNameMap()[data['themeColor']] ??
+            AppThemeColor.deepPurple;
+        _themeMode =
+            ThemeMode.values.asNameMap()[data['themeMode']] ?? ThemeMode.light;
+        final names = data['hobbies'] as List<dynamic>? ?? [];
+        _hobbies = [
+          for (final name in names) Hobby.values.byName(name as String),
+        ];
+        _userLoaded = true;
+        notifyListeners();
+      },
+      onError: (Object e) {
+        debugPrint('설정 불러오기 실패: $e');
+        _userLoaded = true; // 실패해도 로딩 표시가 계속 돌지는 않게
+        notifyListeners();
+      },
+    );
 
     // 2) users/{uid}/units: 환산 단위 목록
-    _unitsSubscription = userDoc.collection('units').snapshots().listen((
-      snapshot,
-    ) {
-      _units = [
-        for (final doc in snapshot.docs)
-          ConversionUnit.fromMap(doc.id, doc.data()),
-      ];
-      _units.sort(_unitOrder);
-      notifyListeners();
-    }, onError: (Object e) => debugPrint('환산 단위 불러오기 실패: $e'));
+    _unitsSubscription = userDoc
+        .collection('units')
+        .snapshots()
+        .listen(
+          (snapshot) {
+            _units = [
+              for (final doc in snapshot.docs)
+                ConversionUnit.fromMap(doc.id, doc.data()),
+            ];
+            _units.sort(_unitOrder);
+            _unitsLoaded = true;
+            notifyListeners();
+          },
+          onError: (Object e) {
+            debugPrint('환산 단위 불러오기 실패: $e');
+            _unitsLoaded = true;
+            notifyListeners();
+          },
+        );
   }
 
   /// 연결을 끊고 모든 값을 처음 상태로 되돌린다 (로그아웃할 때).
