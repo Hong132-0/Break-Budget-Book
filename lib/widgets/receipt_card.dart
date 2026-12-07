@@ -31,7 +31,11 @@ class ReceiptCard extends StatelessWidget {
         // PhysicalShape: 아래가 톱니 모양인 종이를 오려 내고(clipper) 살짝 그림자를 준다.
         return PhysicalShape(
           clipper: const _ReceiptEdge(),
-          color: Colors.white, // 종이 색
+          // 종이 색: 밝은 화면은 흰색, 어두운 화면은 바탕보다 살짝 밝은 회색
+          // (어두운 화면에서는 글자가 밝은색이라 흰 종이 위에서는 안 보인다)
+          color: theme.brightness == Brightness.dark
+              ? colors.surfaceContainerHighest
+              : Colors.white,
           elevation: 2,
           shadowColor: Colors.black54,
           child: Padding(

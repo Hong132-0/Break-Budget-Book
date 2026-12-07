@@ -1,13 +1,14 @@
 import 'dart:async';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:flutter/foundation.dart';
+import 'package:flutter/material.dart';
 
+import 'package:break_budget/models/app_theme.dart';
 import 'package:break_budget/models/conversion.dart';
 import 'package:break_budget/models/conversion_unit.dart';
 import 'package:break_budget/models/hobby.dart';
 
-/// 사용자 설정(알바 시급, 고른 취미, 환산 단위, 게임 과금 월 한도)을 보관하는 저장소.
+/// 사용자 설정(알바 시급, 고른 취미, 환산 단위, 게임 과금 월 한도, 테마 색·화면 모드)을 보관하는 저장소.
 /// 로그인하면 Firestore의 users/{uid} 문서와 그 아래 units와 연결돼서, 앱을 꺼도 남는다.
 /// 연결 전(로그아웃 상태, 테스트)에는 메모리에만 저장한다.
 /// 처음 값은 가입 설문(F2)에서 정하고, 바꾸는 화면은 설정 탭(F7 시급·단위, F9 한도)에서 만든다.
@@ -16,6 +17,8 @@ class SettingsService extends ChangeNotifier {
   int? _gameMonthlyLimit; // null = 아직 안 정함
   List<Hobby> _hobbies = [];
   List<ConversionUnit> _units = [];
+  AppThemeColor _themeColor = AppThemeColor.deepPurple; // 기본 테마 색
+  ThemeMode _themeMode = ThemeMode.light; // 기본 화면 모드: 밝게
 
   // Firestore 연결 정보. _userDoc이 null이면 연결 안 됨 → 메모리에만 저장.
   DocumentReference<Map<String, dynamic>>? _userDoc;
@@ -37,6 +40,22 @@ class SettingsService extends ChangeNotifier {
     _gameMonthlyLimit = value;
     notifyListeners();
     _saveToUserDoc({'gameMonthlyLimit': value});
+  }
+
+  /// 테마 색 (설정 > 화면). 바꾸면 앱 전체 색이 바로 바뀐다 (main.dart가 듣고 있다).
+  AppThemeColor get themeColor => _themeColor;
+  set themeColor(AppThemeColor value) {
+    _themeColor = value;
+    notifyListeners();
+    _saveToUserDoc({'themeColor': value.name}); // 예: "deepPurple"
+  }
+
+  /// 화면 모드: 밝게 / 어둡게 / 시스템 설정 따르기
+  ThemeMode get themeMode => _themeMode;
+  set themeMode(ThemeMode value) {
+    _themeMode = value;
+    notifyListeners();
+    _saveToUserDoc({'themeMode': value.name}); // 예: "dark"
   }
 
   /// 가입 설문에서 고른 취미 (읽기 전용)
@@ -69,6 +88,12 @@ class SettingsService extends ChangeNotifier {
       final data = snapshot.data() ?? {};
       _hourlyWage = data['hourlyWage'] as int? ?? defaultHourlyWage;
       _gameMonthlyLimit = data['gameMonthlyLimit'] as int?;
+      // asNameMap(): {"deepPurple": AppThemeColor.deepPurple, …} — 이름으로 값을 찾는다
+      _themeColor =
+          AppThemeColor.values.asNameMap()[data['themeColor']] ??
+          AppThemeColor.deepPurple;
+      _themeMode =
+          ThemeMode.values.asNameMap()[data['themeMode']] ?? ThemeMode.light;
       final names = data['hobbies'] as List<dynamic>? ?? [];
       _hobbies = [
         for (final name in names) Hobby.values.byName(name as String),
@@ -99,6 +124,8 @@ class SettingsService extends ChangeNotifier {
     _email = '';
     _hourlyWage = defaultHourlyWage;
     _gameMonthlyLimit = null;
+    _themeColor = AppThemeColor.deepPurple; // 로그인 화면은 항상 기본 색·밝은 화면
+    _themeMode = ThemeMode.light;
     _hobbies = [];
     _units = [];
     notifyListeners();

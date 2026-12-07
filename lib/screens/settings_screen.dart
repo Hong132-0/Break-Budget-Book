@@ -1,16 +1,23 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import 'package:break_budget/models/app_theme.dart';
 import 'package:break_budget/models/conversion_unit.dart';
 import 'package:break_budget/models/expense.dart';
 import 'package:break_budget/services/auth_service.dart';
 import 'package:break_budget/services/settings_service.dart';
 import 'package:break_budget/widgets/amount_field.dart';
 
-/// 설정 탭 화면. 위에서부터 알바 시급 → 환산 단위(F7) → 게임(F8·F9 자리) → 계정(F1).
+/// 설정 탭 화면. 위에서부터 알바 시급 → 환산 단위(F7) → 게임(F8·F9) → 화면(테마 색·화면 모드) → 계정(F1).
 /// 시급·단위를 바꾸면 바로 저장되고, 홈과 즉시 환산 카드에도 바로 반영된다.
 class SettingsScreen extends StatelessWidget {
   const SettingsScreen({super.key});
+
+  /// 테마 색 줄을 누르면: 색 선택 창. 색을 누르는 즉시 앱 전체 색이 바뀐다.
+  Future<void> _pickThemeColor(BuildContext context) => showDialog<void>(
+    context: context,
+    builder: (_) => const _ThemeColorDialog(),
+  );
 
   /// 시급 줄을 누르면: 수정 창 → 저장하면 시급을 바꾼다.
   Future<void> _editWage(BuildContext context) async {
@@ -207,7 +214,55 @@ class SettingsScreen extends StatelessWidget {
               ),
               const Divider(),
 
-              // 4. 계정
+              // 4. 화면: 테마 색(누르면 선택 창) + 화면 모드(밝게·어둡게·시스템)
+              const _SectionTitle('화면'),
+              ListTile(
+                leading: const Icon(Icons.palette_outlined),
+                title: const Text('테마 색'),
+                trailing: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    _ColorDot(color: settingsService.themeColor.seed, size: 20),
+                    const SizedBox(width: 8),
+                    Text(
+                      settingsService.themeColor.label,
+                      style: theme.textTheme.titleMedium,
+                    ),
+                  ],
+                ),
+                onTap: () => _pickThemeColor(context),
+              ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
+                child: Row(
+                  children: [
+                    const Icon(Icons.brightness_6_outlined),
+                    const SizedBox(width: 16),
+                    const Expanded(child: Text('화면 모드')),
+                    // 셋 중 하나만 고르는 버튼. 누르면 바로 바뀐다.
+                    SegmentedButton<ThemeMode>(
+                      segments: [
+                        for (final mode in const [
+                          ThemeMode.light,
+                          ThemeMode.dark,
+                          ThemeMode.system,
+                        ])
+                          ButtonSegment(
+                            value: mode,
+                            label: Text(themeModeLabel(mode)),
+                          ),
+                      ],
+                      selected: {settingsService.themeMode},
+                      showSelectedIcon: false,
+                      onSelectionChanged: (selected) =>
+                          settingsService.themeMode = selected.first,
+                    ),
+                  ],
+                ),
+              ),
+              const Divider(),
+
+              // 5. 계정
               const _SectionTitle('계정'),
               ListTile(
                 leading: const Icon(Icons.account_circle),
@@ -567,6 +622,83 @@ class _LimitDialogState extends State<_LimitDialog> {
         ),
         TextButton(onPressed: _save, child: const Text('저장')),
       ],
+    );
+  }
+}
+
+/// 색 동그라미 하나. [selected]면 가운데에 체크 표시를 한다.
+class _ColorDot extends StatelessWidget {
+  const _ColorDot({
+    required this.color,
+    required this.size,
+    this.selected = false,
+  });
+
+  final Color color;
+  final double size;
+  final bool selected;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: size,
+      height: size,
+      decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+      child: selected
+          ? Icon(Icons.check, color: Colors.white, size: size * 0.6)
+          : null,
+    );
+  }
+}
+
+/// 테마 색 선택 창. 색 8개 중 하나를 누르면 바로 저장되고 앱 전체 색이 바뀐다.
+class _ThemeColorDialog extends StatelessWidget {
+  const _ThemeColorDialog();
+
+  @override
+  Widget build(BuildContext context) {
+    // 색을 누를 때마다 체크 표시가 옮겨 가도록 설정 저장소를 듣는다.
+    return ListenableBuilder(
+      listenable: settingsService,
+      builder: (context, _) => AlertDialog(
+        title: const Text('테마 색'),
+        content: Wrap(
+          spacing: 12,
+          runSpacing: 16,
+          children: [
+            for (final color in AppThemeColor.values)
+              InkWell(
+                borderRadius: BorderRadius.circular(8),
+                onTap: () => settingsService.themeColor = color,
+                child: SizedBox(
+                  width: 56,
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      _ColorDot(
+                        color: color.seed,
+                        size: 44,
+                        selected: color == settingsService.themeColor,
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        color.label,
+                        style: Theme.of(context).textTheme.labelSmall,
+                        textAlign: TextAlign.center,
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(),
+            child: const Text('닫기'),
+          ),
+        ],
+      ),
     );
   }
 }

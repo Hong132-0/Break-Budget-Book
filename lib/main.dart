@@ -6,6 +6,7 @@ import 'package:break_budget/firebase_options.dart';
 import 'package:break_budget/models/app_info.dart';
 import 'package:break_budget/screens/auth_gate.dart';
 import 'package:break_budget/services/cloud_sync.dart';
+import 'package:break_budget/services/settings_service.dart';
 
 // async: Firebase 준비가 끝날 때까지 기다렸다가(await) 앱을 띄운다.
 Future<void> main() async {
@@ -18,25 +19,41 @@ Future<void> main() async {
   runApp(const BreakBudgetApp());
 }
 
-/// 앱 전체의 시작점. 테마(색)와 첫 화면을 정한다.
+/// 앱 전체의 시작점. 테마(색·밝기)와 첫 화면을 정한다.
 class BreakBudgetApp extends StatelessWidget {
   const BreakBudgetApp({super.key});
 
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(
-      title: appName, // 앱 이름 (models/app_info.dart)
-      debugShowCheckedModeBanner: false, // 오른쪽 위 DEBUG 띠 숨기기
-      theme: ThemeData(
-        // 임시 색. 중간발표 목업 색이 정해지면 seedColor만 바꾸면 된다.
-        colorScheme: ColorScheme.fromSeed(seedColor: Colors.deepPurple),
-      ),
-      // 앱 언어를 한국어로 고정 → 달력(날짜 고르기) 같은 기본 화면도 한국어로 나온다.
-      locale: const Locale('ko', 'KR'),
-      supportedLocales: const [Locale('ko', 'KR')],
-      localizationsDelegates: GlobalMaterialLocalizations.delegates,
-      // 첫 화면: 로그인했으면 하단 탭 화면, 안 했으면 로그인 화면 (auth_gate.dart)
-      home: const AuthGate(),
+    // 설정(테마 색, 화면 모드)이 바뀌면 앱 전체를 새 테마로 다시 그린다.
+    return ListenableBuilder(
+      listenable: settingsService,
+      builder: (context, _) {
+        // 사용자가 고른 색 (기본은 딥 퍼플). 이 색 하나에서 버튼·카드 등의 색이 자동으로 만들어진다.
+        final seed = settingsService.themeColor.seed;
+
+        return MaterialApp(
+          title: appName, // 앱 이름 (models/app_info.dart)
+          debugShowCheckedModeBanner: false, // 오른쪽 위 DEBUG 띠 숨기기
+          // 밝은 화면용 테마
+          theme: ThemeData(colorScheme: ColorScheme.fromSeed(seedColor: seed)),
+          // 어두운 화면용 테마 (같은 색에서 어두운 버전을 만든다)
+          darkTheme: ThemeData(
+            colorScheme: ColorScheme.fromSeed(
+              seedColor: seed,
+              brightness: Brightness.dark,
+            ),
+          ),
+          // 밝게 / 어둡게 / 시스템 설정 따르기 중 무엇을 쓸지
+          themeMode: settingsService.themeMode,
+          // 앱 언어를 한국어로 고정 → 달력(날짜 고르기) 같은 기본 화면도 한국어로 나온다.
+          locale: const Locale('ko', 'KR'),
+          supportedLocales: const [Locale('ko', 'KR')],
+          localizationsDelegates: GlobalMaterialLocalizations.delegates,
+          // 첫 화면: 로그인했으면 하단 탭 화면, 안 했으면 로그인 화면 (auth_gate.dart)
+          home: const AuthGate(),
+        );
+      },
     );
   }
 }

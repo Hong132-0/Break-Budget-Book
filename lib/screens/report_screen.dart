@@ -89,10 +89,7 @@ class _ReportScreenState extends State<ReportScreen> {
                   const SizedBox(height: 12),
 
                   // 3. 월간 환산 리포트 (F4 즉시 환산 카드 재사용)
-                  ReceiptCard(
-                    amount: total,
-                    title: '${_month.month}월에 쓴 돈이면…',
-                  ),
+                  ReceiptCard(amount: total, title: '${_month.month}월에 쓴 돈이면…'),
                 ],
               ],
             ),
@@ -132,7 +129,10 @@ class _CategoryDonut extends StatelessWidget {
                   if ((totals[category] ?? 0) > 0)
                     PieChartSectionData(
                       value: totals[category]!.toDouble(),
-                      color: categoryColor(category),
+                      color: categoryColor(
+                        category,
+                        dark: theme.brightness == Brightness.dark,
+                      ),
                       radius: 36, // 조각 두께
                       showTitle: false, // 조각 위 글씨 없음 (숫자는 아래 목록에)
                     ),
@@ -200,7 +200,10 @@ class _CategoryRow extends StatelessWidget {
             width: 12,
             height: 12,
             decoration: BoxDecoration(
-              color: categoryColor(category),
+              color: categoryColor(
+                category,
+                dark: theme.brightness == Brightness.dark,
+              ),
               shape: BoxShape.circle,
             ),
           ),

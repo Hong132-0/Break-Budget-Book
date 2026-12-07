@@ -92,7 +92,12 @@ class ExpenseCalendar extends StatelessWidget {
   static Color? _weekdayColor(BuildContext context, int weekday) =>
       switch (weekday) {
         0 => Theme.of(context).colorScheme.error,
-        6 => Colors.blue.shade700,
+        6 =>
+          Theme.of(context).brightness == Brightness.dark
+              ? Colors
+                    .blue
+                    .shade300 // 어두운 바탕에서는 밝은 파랑
+              : Colors.blue.shade700,
         _ => null,
       };
 }
