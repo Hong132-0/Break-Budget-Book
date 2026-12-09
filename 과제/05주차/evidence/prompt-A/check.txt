@@ -1,0 +1,16 @@
+# 요청 A 결과 코드(임시 복사본)에서 실행 · 2026-12-09 13:20
+
+$ flutter analyze
+Analyzing week05_state_lab...
+No issues found! (ran in 14.4s)
+exit code: 0
+
+$ flutter test --reporter expanded
+00:00 +0: loading <임시폴더 A>/week05_state_lab/test/state_test.dart
+00:00 +0: AC1: 초기값과 첫 화면이 일치한다 (0일, 0%)
+00:01 +1: AC2: 요일을 한 번 누르면 상태와 화면이 함께 바뀐다
+00:02 +2: AC3: 다시 누르면 값과 화면이 함께 원복된다
+00:02 +3: AC4: [모두 지우기]를 누르면 모든 요일이 해제되고 첫 화면으로 돌아간다
+00:02 +4: AC5: 성공한 날이 없으면 [모두 지우기]는 눌리지 않는다
+00:02 +5: All tests passed!
+exit code: 0

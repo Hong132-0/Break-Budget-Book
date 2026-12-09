@@ -1,0 +1,7 @@
+$ flutter test --reporter expanded   (2026-12-09 13:09 · week05_state_lab)
+00:00 +0: loading <저장소>/과제/05주차/week05_state_lab/test/state_test.dart
+00:00 +0: AC1: 초기값과 첫 화면이 일치한다 (0일, 0%)
+00:01 +1: AC2: 요일을 한 번 누르면 상태와 화면이 함께 바뀐다
+00:02 +2: AC3: 다시 누르면 값과 화면이 함께 원복된다
+00:02 +3: All tests passed!
+exit code: 0

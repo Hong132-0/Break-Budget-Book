@@ -1,0 +1,65 @@
+diff --git a/lib/main.dart b/lib/main.dart
+index 01c9955..8489b7b 100644
+--- a/lib/main.dart
++++ b/lib/main.dart
+@@ -39,6 +39,14 @@ class _ChallengeScreenState extends State<ChallengeScreen> {
+     });
+   }
+ 
++  /// 이벤트: "모두 지우기"를 누름 → 상태: 원본 집합을 비움 → UI: 다시 그림.
++  /// 새 상태를 만들지 않고 [_successDays]만 비운다. 계산값은 build에서 다시 계산된다.
++  void _clearAll() {
++    setState(() {
++      _successDays.clear();
++    });
++  }
++
+   @override
+   Widget build(BuildContext context) {
+     final count = _successDays.length; // 계산값
+@@ -71,6 +79,13 @@ class _ChallengeScreenState extends State<ChallengeScreen> {
+                   ),
+               ],
+             ),
++            const SizedBox(height: 16),
++            OutlinedButton(
++              key: const Key('clearAll'),
++              // 이미 비어 있으면 null → 버튼 비활성화 (원본 상태에서 바로 판단)
++              onPressed: _successDays.isEmpty ? null : _clearAll,
++              child: const Text('모두 지우기'),
++            ),
+           ],
+         ),
+       ),
+diff --git a/test/state_test.dart b/test/state_test.dart
+index 428f8ef..80f6ef1 100644
+--- a/test/state_test.dart
++++ b/test/state_test.dart
+@@ -29,4 +29,27 @@ void main() {
+     expect(textOf(tester, 'message'), '아직 성공한 날이 없어요');
+     expect(textOf(tester, 'rate'), '0%');
+   });
++
++  testWidgets('AC-A: 두 요일 표시 후 "모두 지우기"를 누르면 0일, 0%로 돌아간다',
++      (tester) async {
++    await tester.pumpWidget(const StateLabApp());
++    await tester.tap(find.text('월'));
++    await tester.pump();
++    await tester.tap(find.text('화'));
++    await tester.pump();
++    expect(textOf(tester, 'message'), '이번 주 2일 무지출 성공!');
++
++    await tester.tap(find.byKey(const Key('clearAll')));
++    await tester.pump();
++    expect(textOf(tester, 'message'), '아직 성공한 날이 없어요');
++    expect(textOf(tester, 'rate'), '0%');
++  });
++
++  testWidgets('AC-B: 아무것도 표시하지 않았을 때는 "모두 지우기"가 비활성화되어 있다',
++      (tester) async {
++    await tester.pumpWidget(const StateLabApp());
++    final button =
++        tester.widget<OutlinedButton>(find.byKey(const Key('clearAll')));
++    expect(button.enabled, isFalse);
++  });
+ }
