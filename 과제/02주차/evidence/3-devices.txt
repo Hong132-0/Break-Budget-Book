@@ -1,0 +1,13 @@
+# 2주차 · 2026-12-09 13:18
+
+$ flutter devices
+Found 4 connected devices:
+  sdk gphone16k x86 64 (mobile) • emulator-5554 • android-x64    • Android 17 (API 37) (emulator)
+  Windows (desktop)             • windows       • windows-x64    • Microsoft Windows [Version 10.0.26300.9974]
+  Chrome (web)                  • chrome        • web-javascript • Google Chrome 158.0.8127.108
+  Edge (web)                    • edge          • web-javascript • Microsoft Edge 158.0.4370.33
+
+Run "flutter emulators" to list and start any available device emulators.
+
+If you expected another device to be detected, please run "flutter doctor" to diagnose potential issues. You may also try increasing the time to wait for connected devices with the "--device-timeout" flag. Visit https://flutter.dev/setup/ for troubleshooting tips.
+exit code: 0

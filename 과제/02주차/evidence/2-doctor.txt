@@ -1,0 +1,44 @@
+# 2주차 · 2026-12-09 13:18 · 에뮬레이터(Pixel_8) 부팅 후 실행
+# 개인 경로는 ~ 로 가렸습니다. 결과 전체입니다(자르지 않음).
+
+$ flutter doctor -v
+[√] Flutter (Channel stable, 3.47.5, on Microsoft Windows [Version 10.0.26300.9974], locale ko-KR) [1,010ms]
+    • Flutter version 3.47.5 on channel stable at ~\flutter
+    • Upstream repository https://github.com/flutter/flutter.git
+    • Framework revision 6a19cca564 (3 months ago), 2026-09-17 14:13:22 -0400
+    • Engine revision af7e796e16
+    • Dart version 3.13.4
+    • DevTools version 2.60.0
+    • Feature flags: enable-web, enable-linux-desktop, enable-macos-desktop, enable-windows-desktop, enable-android, enable-ios, cli-animations, enable-native-assets, enable-record-use, enable-swift-package-manager, omit-legacy-version-file, enable-lldb-debugging, enable-uiscene-migration
+
+[√] Windows Version (Windows 11 or higher, 26H2, 2009) [4.2s]
+
+[√] Android toolchain - develop for Android devices (Android SDK version 37.0.0) [2.1s]
+    • Android SDK at ~\AppData\Local\Android\sdk
+    • Emulator version 37.1.11.0 (build_id 15917651) (CL:N/A)
+    • Platform android-37.0, build-tools 37.0.0
+    • Java binary at: C:\Program Files\Android\Android Studio\jbr\bin\java
+      This is the JDK bundled with the latest Android Studio installation on this machine.
+      To manually set the JDK path, use: `flutter config --jdk-dir="path/to/jdk"`.
+    • Java version OpenJDK Runtime Environment (build 25.0.3+-15898627-b508.16)
+    • All Android licenses accepted.
+
+[√] Chrome - develop for the web [325ms]
+    • Chrome at C:\Program Files\Google\Chrome\Application\chrome.exe
+
+[√] Visual Studio - develop Windows apps (Visual Studio Community 2026 18.11.0) [318ms]
+    • Visual Studio at C:\Program Files\Microsoft Visual Studio\18\Community
+    • Visual Studio Community 2026 version 18.11.12306.390
+    • Windows 10 SDK version 10.0.26100.0
+
+[√] Connected device (4 available) [1,882ms]
+    • sdk gphone16k x86 64 (mobile) • emulator-5554 • android-x64    • Android 17 (API 37) (emulator)
+    • Windows (desktop)             • windows       • windows-x64    • Microsoft Windows [Version 10.0.26300.9974]
+    • Chrome (web)                  • chrome        • web-javascript • Google Chrome 158.0.8127.108
+    • Edge (web)                    • edge          • web-javascript • Microsoft Edge 158.0.4370.33
+
+[√] Network resources [1,667ms]
+    • All expected network resources are available.
+
+• No issues found!
+exit code: 0

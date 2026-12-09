@@ -1,0 +1,61 @@
+# 2주차 두 번째 Android 실행 (android/gradle.properties에 android.overridePathCheck=true 추가 후) → 성공. 로그 전체, 개인 경로는 <저장소>, ~ 로 가렸습니다.
+# 앱이 화면 맨 앞에 뜬 것을 확인한 시각: 2026-12-09 13:25:24, 캡처(4-app.png): 13:25:52. 확인 후 q로 종료.
+실행 시작: 2026-12-09 13:22:48
+$ flutter run -d emulator-5554 -P kotlin.compiler.execution.strategy=in-process
+Launching lib\main.dart on sdk gphone16k x86 64 in debug mode...
+Running Gradle task 'assembleDebug'...                          
+WARNING: A restricted method in java.lang.System has been called
+WARNING: java.lang.System::load has been called by net.rubygrapefruit.platform.internal.NativeLibraryLoader in an unnamed module (file:/~/.gradle/wrapper/dists/gradle-9.3.1-all/9ot9r568e8zfvvd4mn8rbu1j0/gradle-9.3.1/lib/native-platform-0.22-milestone-29.jar)
+WARNING: Use --enable-native-access=ALL-UNNAMED to avoid a warning for callers in this module
+WARNING: Restricted methods will be blocked in a future release unless native access is enabled
+
+Running Gradle task 'assembleDebug'...                            109.8s
+√ Built build\app\outputs\flutter-apk\app-debug.apk
+12-09 13:24:44.997  6876 18000 W ziparchive: Unable to open '<저장소>\과제\02주차\week2_first_app\build\app\outputs\flutter-apk\app-debug.apk': Illegal byte sequence
+12-09 13:24:44.998  6876 18000 W zipro   : Error opening archive <저장소>\과제\02주차\week2_first_app\build\app\outputs\flutter-apk\app-debug.apk: I/O error
+ERROR: dump failed because resource AndroidManifest.xml not found
+Failed to extract manifest from APK: ProcessException: The command failed with exit code 1
+  Command: ~\AppData\Local\Android\sdk\build-tools\37.0.0\aapt dump xmltree <저장소>\과제\02주차\week2_first_app\build\app\outputs\flutter-apk\app-debug.apk AndroidManifest.xml.
+Failed to extract manifest from APK: falling back to source AndroidManifest.xml
+Installing build\app\outputs\flutter-apk\app-debug.apk...           3.4s
+I/FlutterActivityAndFragmentDelegate( 9546): If you are attempting to set --enable-dart-profiling via Intent extras to launch a Flutter component outside of using the Flutter CLI, note that support for setting engine flags on Android via Intent will soon be dropped; see https://github.com/flutter/flutter/issues/180686 for more information on this breaking change. To migrate, set --enable-dart-profiling or any other flags specified via Intent extras on the command line instead or see https://github.com/flutter/flutter/blob/main/docs/engine/Flutter-Android-Engine-Flags.md for alternative methods.
+D/FlutterJNI( 9546): Beginning load of flutter...
+D/FlutterJNI( 9546): flutter (null) was loaded normally!
+I/flutter ( 9546): [IMPORTANT:flutter/shell/platform/android/android_context_gl_impeller.cc(104)] Using the Impeller rendering backend (OpenGLES).
+D/FlutterRenderer( 9546): Width is zero. 0,0
+Syncing files to device sdk gphone16k x86 64...                    203ms
+
+Flutter run key commands.
+r Hot reload. 
+R Hot restart.
+h List all available interactive commands.
+d Detach (terminate "flutter run" but leave application running).
+c Clear the screen
+q Quit (terminate the application on the device).
+
+A Dart VM Service on sdk gphone16k x86 64 is available at: http://127.0.0.1:<포트>/<토큰 가림>/
+The Flutter DevTools debugger and profiler on sdk gphone16k x86 64 is available at: http://127.0.0.1:<포트>/<토큰 가림>/devtools/?uri=ws://127.0.0.1:<포트>/<토큰 가림>/ws
+I/Choreographer( 9546): Skipped 459 frames!  The application may be doing too much work on its main thread.
+D/WindowOnBackDispatcher( 9546): setTopOnBackInvokedCallback (unwrapped): android.app.Activity$$ExternalSyntheticLambda0@b57df04
+D/ProfileInstaller( 9546): Installing profile for com.example.week2_first_app
+D/WindowOnBackDispatcher( 9546): setOnBackInvokedCallbackInfo: android.app.Activity$$ExternalSyntheticLambda0@b57df04
+I/WindowExtensionsImpl( 9546): Initializing Window Extensions, vendor API level=10, activity embedding enabled=true
+W/UiContextUtils( 9546): Requested context is a non-UI Context. Creating a UI-Context with display: 0. Context: Context=android.app.Application@7ecf3fe, of which baseContext=android.app.ContextImpl@19ab191
+D/VRI[MainActivity]( 9546): WindowInsets changed: 1080x2400 statusBars:[0,132,0,0] navigationBars:[0,0,0,63] mandatorySystemGestures:[0,164,0,84] 
+D/FlutterRenderer( 9546): Width is zero. 0,0
+I/Surface ( 9546): Creating surface for consumer unnamed-9546-0 with slotExpansion=1 for 64 slots
+I/Surface ( 9546): Creating surface for consumer VRI[MainActivity]#0(BLAST Consumer)0 with slotExpansion=1 for 64 slots
+D/FlutterJNI( 9546): Sending viewport metrics to the engine.
+I/Surface ( 9546): Creating surface for consumer unnamed-9546-1 with slotExpansion=1 for 64 slots
+I/Surface ( 9546): Creating surface for consumer f8a1993 SurfaceView[com.example.week2_first_app/com.example.week2_first_app.MainActivity]#1(BLAST Consumer)1 with slotExpansion=1 for 64 slots
+I/Choreographer( 9546): Skipped 181 frames!  The application may be doing too much work on its main thread.
+D/FlutterJNI( 9546): Sending viewport metrics to the engine.
+I/HWUI    ( 9546): Davey! duration=3311ms; Flags=1, FrameTimelineVsyncId=20162, IntendedVsync=491147447410, Vsync=494164113956, InputEventId=0, HandleInputStart=494170158500, AnimationStart=494170197300, PerformTraversalsStart=494170250200, DrawStart=494287892700, FrameDeadline=491164114076, FrameStartTime=494169551200, FrameInterval=16666666, WorkloadTarget=16666666, AnimationTime=494164113956, AnimationCounter=-1, SyncQueued=494318484700, SyncStart=494325722900, IssueDrawCommandsStart=494334491600, SwapBuffers=494399567200, FrameCompleted=494466369500, DequeueBufferDuration=55331600, QueueBufferDuration=1883600, GpuCompleted=494463042300, SwapBuffersCompleted=494466369500, DisplayPresentTime=0, CommandSubmissionCompleted=494399567200, 
+D/WindowLayoutComponentImpl( 9546): Register WindowLayoutInfoListener on Context=com.example.week2_first_app.MainActivity@be901c9, of which baseContext=android.app.ContextImpl@dd73994
+D/FlutterJNI( 9546): Sending viewport metrics to the engine.
+D/InsetsController( 9546): hide(ime())
+I/ImeTracker( 9546): com.example.week2_first_app:6dbd1c67: onCancelled at PHASE_CLIENT_ALREADY_HIDDEN
+I/week2_first_app( 9546): Compiler allocated 4514KB to compile void android.view.ViewRootImpl.performTraversals(long)
+
+Application finished.
+로그 기록 끝: 2026-12-09 13:26:05

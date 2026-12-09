@@ -1,0 +1,5 @@
+$ flutter test --reporter expanded   (2026-12-09 13:08 · week2_first_app)
+00:00 +0: loading <저장소>/과제/02주차/week2_first_app/test/widget_test.dart
+00:00 +0: 내가 바꾼 문구가 화면에 보인다
+00:00 +1: All tests passed!
+exit code: 0
