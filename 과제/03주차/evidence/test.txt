@@ -1,0 +1,7 @@
+$ flutter test --reporter expanded   (2026-12-09 13:09 · week03_goal_lab)
+00:00 +0: loading <저장소>/과제/03주차/week03_goal_lab/test/goal_test.dart
+00:00 +0: AC1: 목표를 입력하고 추가하면 목록에 미완료로 보인다
+00:01 +1: AC2: 빈 값으로 추가하면 오류가 보이고 목록은 그대로다
+00:01 +2: AC3: 목표를 누르면 완료로 바뀌고 다시 누르면 돌아온다
+00:01 +3: All tests passed!
+exit code: 0
