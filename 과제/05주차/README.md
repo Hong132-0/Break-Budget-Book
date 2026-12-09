@@ -2,17 +2,60 @@
 
 - 학번·이름: 2023136101 홍준화
 - 과제 안내: [과제안내.md](과제안내.md)
+- 프로젝트: [week05_state_lab/](week05_state_lab/) ([lib/main.dart](week05_state_lab/lib/main.dart))
+- 상태: **진행 중** (코드·테스트·문서 준비 완료, 실행·캡처·프롬프트 비교 전)
 
-## 상태: 미제출
+## 1. 상태 기능: 이번 주 무지출 챌린지
 
-이 주차 실습은 GitHub 저장소로 남기지 않아서, 제출할 실행 증거가 없습니다. 기말 프로젝트 저장소(Break-Budget-Book)는 10주차(2026-11-16)에 만들었습니다.
+요일을 누르면 "무지출 성공"으로 표시되고, 다시 누르면 취소됩니다. 성공 일수, 진행률, 안내 문구가 함께 바뀝니다.
 
-## 과제 안내의 제출 항목
+## 2. 상태 계약과 흐름
 
-아래 항목은 모두 **미제출**입니다.
+| 구분 | 이름 | 누가 가짐 | 설명 |
+| --- | --- | --- | --- |
+| 원본 상태 | `_successDays` (요일 번호 집합) | `_ChallengeScreenState` | 저장하는 값은 이것 하나 |
+| 계산값 | 성공 일수 `count` | build 안에서 계산 | `_successDays.length` |
+| 계산값 | 진행률 `rate` | build 안에서 계산 | `count / 7` |
+| 계산값 | 안내 문구 `message` | build 안에서 계산 | 0일이면 "아직 성공한 날이 없어요" |
 
-- 완료·취소처럼 입력에 반응하는 상태 기능 하나
-- 상태 계약(원본 상태와 계산값 구분), 이벤트→상태→UI 흐름도
-- 프로젝트 컨텍스트 지도 (파일·화면·상태·데이터)
-- `CONTEXT_PACKET.md`, `PROMPT_COMPARISON.md` (요청 A/B를 실제로 실행한 관찰 결과만)
-- 초기·변경·원복 화면, `flutter analyze` 결과, commit
+```mermaid
+flowchart LR
+  E[요일 칩을 누름] --> T[_toggleDay: 집합에 있으면 빼고, 없으면 넣음]
+  T --> S[setState]
+  S --> B[build: count·rate·message 계산]
+  B --> U[문구·진행 막대·칩 선택 표시]
+```
+
+## 3. 프로젝트 컨텍스트 지도
+
+| 파일 | 화면 | 상태 | 데이터 |
+| --- | --- | --- | --- |
+| `lib/main.dart` | `ChallengeScreen` | `_successDays` | 요일 이름 `days` (상수) |
+| `test/state_test.dart` | — | AC1~AC3 확인 | — |
+
+## 4. 문서
+
+- [CONTEXT_PACKET.md](CONTEXT_PACKET.md): AI에게 줄 작업 묶음
+- [PROMPT_COMPARISON.md](PROMPT_COMPARISON.md): 요청 A/B 비교 (실행 전)
+
+## 5. 인수 조건 확인
+
+| AC | 내용 | 근거 | 판정 |
+| --- | --- | --- | --- |
+| AC1 | 초기값 0일·0%와 첫 화면 일치 | `test/state_test.dart` AC1, `evidence/initial.png` | (실행 후) |
+| AC2 | 한 번 누르면 상태와 화면이 함께 바뀜 | AC2 테스트, `evidence/changed.png` | (실행 후) |
+| AC3 | 다시 누르면 원복 | AC3 테스트, `evidence/reverted.png` | (실행 후) |
+| AC4 | 계산값을 따로 저장하지 않음 | 위 상태 계약, 코드의 State 필드는 `_successDays` 하나 | 코드 확인 |
+| AC5 | 컨텍스트 문서가 실제 프로젝트와 일치 | CONTEXT_PACKET의 파일·AC | (실행 후 확인) |
+| AC6 | A/B를 실제 관찰로 비교 | PROMPT_COMPARISON | 미실행 |
+| AC7 | 기능·문서·화면·분석이 같은 기능 | 이 문서 | (실행 후) |
+
+- `flutter analyze`: (실행 후 원문 기입)
+- commit: (커밋 후 기입, 메시지 `feat: document state and task context`)
+
+## 6. 제출 설명
+
+- 누가 상태를 소유하는가: `_ChallengeScreenState`가 `_successDays` 하나를 소유하고, 나머지는 모두 거기서 계산합니다.
+- AI에게 어떤 자료를 왜 제공했는가: (비교 실행 후 기입)
+- 실행 증거가 어느 AC를 확인하는가: 위 5절 표
+- 다음 수정에 무엇을 다시 읽어야 하는가: 상태 계약 표와 `_toggleDay`, `test/state_test.dart`

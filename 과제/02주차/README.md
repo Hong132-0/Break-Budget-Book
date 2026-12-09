@@ -2,17 +2,40 @@
 
 - 학번·이름: 2023136101 홍준화
 - 과제 안내: [과제안내.md](과제안내.md)
+- 프로젝트: [week2_first_app/](week2_first_app/)
+- 상태: **진행 중** (코드 준비 완료, 실행·캡처 전)
 
-## 상태: 미제출
+## 1. 개발환경 체크리스트
 
-이 주차 실습은 GitHub 저장소로 남기지 않아서, 제출할 실행 증거가 없습니다. 기말 프로젝트 저장소(Break-Budget-Book)는 10주차(2026-11-16)에 만들었습니다.
+| 명령 | 결과 | 근거 |
+| --- | --- | --- |
+| `git --version` | (실행 후 기입) | `evidence/1-env.png` |
+| `flutter --version` | (실행 후 기입) | `evidence/1-env.png` |
+| `flutter doctor -v` | (실행 후 기입) | `evidence/2-doctor.png` |
+| `flutter devices` | (실행 후 기입) | `evidence/3-devices.png` |
 
-## 과제 안내의 제출 항목
+doctor 경고 판단: (실행 후 기입)
 
-아래 항목은 모두 **미제출**입니다.
+## 2. 첫 앱 실행
 
-- 개발환경: `git --version`, `flutter --version`, `flutter doctor -v`, `flutter devices` 실행 화면 (명령과 결과가 함께 보이게)
-- doctor 경고가 있다면 Android 개발과 관련 있는지 한 줄 판단
-- 첫 앱 실행: 문구를 바꾼 앱의 **Android** 실행 화면 + 실행 명령, device 이름 또는 id, 실행 시각
-- 저장소 링크와 정상 실행 상태의 commit id (권장 메시지 `chore: verify first Flutter run`)
-- 학습기록 표: 목표·관찰·원인·행동·결과·다음 (각 1~2문장)
+- 바꾼 문구: "안녕하세요, 홍준화입니다! / 첫 Flutter 앱 실행 성공" ([lib/main.dart](week2_first_app/lib/main.dart))
+- 실행 명령: `flutter run -d <device id>`
+- device: (실행 후 기입)
+- 실행 시각: (실행 후 기입)
+- 화면: `evidence/4-app.png`
+
+## 3. GitHub 저장소와 commit
+
+- 저장소: https://github.com/Hong132-0/Break-Budget-Book
+- commit: (커밋 후 기입, 메시지 `chore: verify first Flutter run`)
+
+## 4. 학습기록
+
+| 항목 | 작성 내용 |
+| --- | --- |
+| 목표 | Android 에뮬레이터에서 문구를 바꾼 Flutter 앱을 실행한다. |
+| 관찰 | (실행 후 기입) |
+| 원인 | (실행 후 기입) |
+| 행동 | (실행 후 기입) |
+| 결과 | (실행 후 기입) |
+| 다음 | (실행 후 기입) |
