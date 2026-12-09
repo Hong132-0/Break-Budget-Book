@@ -1,0 +1,7 @@
+$ flutter test --reporter expanded   (2026-12-09 13:09 · week04_widget_lab)
+00:00 +0: loading <저장소>/과제/04주차/week04_widget_lab/test/widget_test.dart
+00:00 +0: AC1: 처음 화면에 0원과 카테고리 4개가 보인다
+00:00 +1: AC2: 식비 추가를 누르면 8,000원이 된다
+00:01 +2: AC3: 초기화를 누르면 다시 0원이 된다
+00:01 +3: All tests passed!
+exit code: 0

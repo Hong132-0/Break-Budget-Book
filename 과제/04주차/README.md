@@ -3,7 +3,7 @@
 - 학번·이름: 2023136101 홍준화
 - 과제 안내: [과제안내.md](과제안내.md)
 - 프로젝트: [week04_widget_lab/](week04_widget_lab/) ([lib/main.dart](week04_widget_lab/lib/main.dart))
-- 상태: **진행 중** (코드·테스트 준비 완료, 실행·캡처 전)
+- 상태: **부분 완료** (2026-12-09: 자동 테스트 AC1~AC3 통과, 에뮬레이터 첫 화면(AC1) 캡처. 버튼을 눌러야 하는 AC2·AC3 화면은 미실행)
 
 ## 1. 화면: 오늘 지출
 
@@ -31,17 +31,21 @@
 | IconButton | https://api.flutter.dev/flutter/material/IconButton-class.html | 아이콘 버튼, tooltip 제공 권장 | 화면 읽기와 테스트에서 버튼 이름으로 찾기 |
 | Row / Column | https://docs.flutter.dev/ui/layout | 가로·세로 배치의 기본 위젯 | 요약 카드와 전체 세로 배치 |
 
-- 직접 확인한 내용: (실행 후 기입 — 예: 목록이 화면보다 길어지면 스크롤되는지)
+- 직접 확인한 내용: 에뮬레이터(1080×2400) 첫 화면에서 요약 카드 "0원", 카테고리 4줄(식비 8,000원·배달 20,000원·교통 1,500원·게임 과금 5,500원), 맨 아래 [초기화]가 한 화면에 모두 보였습니다. 그래서 목록 스크롤은 생기지 않았고, 화면보다 길어질 때의 스크롤은 확인하지 못했습니다.
 
 ## 4. AC 실행 화면
 
 | AC | 내용 | 테스트 | 화면 |
 | --- | --- | --- | --- |
-| AC1 | 처음 화면에 0원과 카테고리 4개 | `test/widget_test.dart` AC1 | `evidence/ac1.png` |
-| AC2 | 식비 + 누르면 8,000원 | `test/widget_test.dart` AC2 | `evidence/ac2.png` |
-| AC3 | 배달 + 후 초기화 → 0원 | `test/widget_test.dart` AC3 | `evidence/ac3.png` |
+| AC1 | 처음 화면에 0원과 카테고리 4개 | `test/widget_test.dart` AC1 통과 | [evidence/ac1.png](evidence/ac1.png) (2026-12-09 13:30) |
+| AC2 | 식비 + 누르면 8,000원 | `test/widget_test.dart` AC2 통과 | 미실행 |
+| AC3 | 배달 + 후 초기화 → 0원 | `test/widget_test.dart` AC3 통과 | 미실행 |
+
+- Android 빌드: 경로(`과제/04주차`)의 한글 때문에 2주차와 같은 Gradle 경로 검사에 걸리므로, 빌드 전에 `android/gradle.properties`에 `android.overridePathCheck=true`를 넣었습니다. 그 뒤 `flutter build apk --debug`가 성공했고 에뮬레이터에 설치했습니다.
 
 ## 5. flutter analyze와 commit
 
-- `flutter analyze`: (실행 후 원문 기입)
+- `flutter analyze`: 코드 문제 없음, `No issues found!` (원문: [evidence/analyze.txt](evidence/analyze.txt))
+  - 프로젝트 폴더에서 바로 실행하면 경로(`과제/04주차`)의 한글 때문에 분석 도구가 코드를 검사하기 전에 `FormatException`으로 종료됩니다(exit code 255). 그래서 같은 폴더에서 `dart analyze`를 실행한 결과와, 같은 파일을 한글이 없는 경로에 복사해 `flutter analyze`를 실행한 결과를 함께 남겼습니다.
+- `flutter test`: 3개 모두 통과 (원문: [evidence/test.txt](evidence/test.txt))
 - commit: (커밋 후 기입)
