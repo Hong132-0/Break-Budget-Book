@@ -32,7 +32,7 @@ doctor 경고 판단: 경고 없음(`No issues found!`). 에뮬레이터가 켜�
 ## 3. GitHub 저장소와 commit
 
 - 저장소: https://github.com/Hong132-0/Break-Budget-Book
-- commit: (커밋 후 기입, 메시지 `chore: verify first Flutter run`)
+- commit: [b367fc1](https://github.com/Hong132-0/Break-Budget-Book/commit/b367fc1) `chore: verify first Flutter run` (2026-12-09, 위 실행 기록·화면과 같은 코드). 앱 코드 자체는 [66ed451](https://github.com/Hong132-0/Break-Budget-Book/commit/66ed451)에서 추가
 
 ## 4. 학습기록
 

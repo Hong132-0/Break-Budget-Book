@@ -48,4 +48,4 @@
 - `flutter analyze`: 코드 문제 없음, `No issues found!` (원문: [evidence/analyze.txt](evidence/analyze.txt))
   - 프로젝트 폴더에서 바로 실행하면 경로(`과제/04주차`)의 한글 때문에 분석 도구가 코드를 검사하기 전에 `FormatException`으로 종료됩니다(exit code 255). 그래서 같은 폴더에서 `dart analyze`를 실행한 결과와, 같은 파일을 한글이 없는 경로에 복사해 `flutter analyze`를 실행한 결과를 함께 남겼습니다.
 - `flutter test`: 3개 모두 통과 (원문: [evidence/test.txt](evidence/test.txt))
-- commit: (커밋 후 기입)
+- commit: [83ed73a](https://github.com/Hong132-0/Break-Budget-Book/commit/83ed73a) `feat: 위젯 조합 화면 (4주차)` (2026-12-09, 검사 결과·AC1 화면·Android 폴더). 앱 코드 자체는 [66ed451](https://github.com/Hong132-0/Break-Budget-Book/commit/66ed451)에서 추가

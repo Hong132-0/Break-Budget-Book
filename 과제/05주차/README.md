@@ -55,7 +55,7 @@ flowchart LR
 - `flutter test`: 3개 모두 통과 (원문: [evidence/test.txt](evidence/test.txt))
 - `flutter create`가 만든 기본 테스트 `test/widget_test.dart`(카운터 앱용, 없는 `MyApp`을 불러서 컴파일 안 됨)는 지웠습니다.
 - Android 빌드: 경로의 한글 때문에 2주차와 같은 Gradle 경로 검사에 걸리므로, 빌드 전에 `android/gradle.properties`에 `android.overridePathCheck=true`를 넣었습니다. 그 뒤 `flutter build apk --debug`가 성공했고 에뮬레이터에 설치했습니다.
-- commit: (커밋 후 기입, 메시지 `feat: document state and task context`)
+- commit: [b89e55e](https://github.com/Hong132-0/Break-Budget-Book/commit/b89e55e) `feat: document state and task context` (2026-12-09, 검사 결과·첫 화면·A/B 비교·Android 폴더). 앱 코드와 CONTEXT_PACKET은 [66ed451](https://github.com/Hong132-0/Break-Budget-Book/commit/66ed451)에서 추가
 
 ## 6. 제출 설명
 
